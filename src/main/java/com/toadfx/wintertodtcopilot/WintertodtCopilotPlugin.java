@@ -126,7 +126,7 @@ public class WintertodtCopilotPlugin extends Plugin
 
 	private volatile Snapshot snapshot = new Snapshot();
 	private volatile Instruction instruction = Instruction.NONE;
-	private volatile boolean idle;
+	private volatile boolean flashAllowed;
 
 	private final Session session = new Session();
 	private final List<RoundRecord> history = Collections.synchronizedList(new ArrayList<>());
@@ -323,7 +323,8 @@ public class WintertodtCopilotPlugin extends Plugin
 		Instruction step = planner.next(s, settings);
 		instruction = step;
 
-		idle = false;
+		flashAllowed = s.phase == Phase.ROUND
+			&& !(settings.style == PlayStyle.AFK && s.points >= settings.target() && s.roots == 0 && s.kindling == 0);
 		alerts(s, settings, step);
 		lastPhase = s.phase;
 
@@ -539,7 +540,6 @@ public class WintertodtCopilotPlugin extends Plugin
 
 			int idleLimit = config.idleSeconds();
 			boolean afkDone = settings.style == PlayStyle.AFK && s.points >= goal;
-			idle = idleLimit > 0 && !afkDone && tracker.getIdleTicks() * 0.6 >= idleLimit;
 			if (tracker.getIdleTicks() == 0)
 			{
 				warnedIdle = false;
@@ -689,10 +689,10 @@ public class WintertodtCopilotPlugin extends Plugin
 		return instruction;
 	}
 
-	/** True while you've been standing still longer than the idle alert time in a round. */
-	public boolean isIdle()
+	/** True during a round when the red idle screen may show (off once the AFK goal is done). */
+	public boolean isFlashAllowed()
 	{
-		return idle;
+		return flashAllowed;
 	}
 
 	public RoundTracker getTracker()

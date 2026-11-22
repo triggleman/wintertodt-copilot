@@ -116,16 +116,24 @@ public interface WintertodtCopilotConfig extends Config
 
 	@Range(min = 0, max = 30)
 	@Units(Units.SECONDS)
-	@ConfigItem(keyName = "idleSeconds", name = "Idle alert after", description = "Notify and flash the screen after standing still this long during a round (0 = off)", position = 4, section = alertSection)
+	@ConfigItem(keyName = "idleSeconds", name = "Idle alert after", description = "Send a notification after standing still this long during a round (0 = off)", position = 4, section = alertSection)
 	default int idleSeconds()
 	{
 		return 4;
 	}
 
-	@ConfigItem(keyName = "idleFlash", name = "Red screen when idle", description = "Flash the screen red while you're idle during a round (uses the idle alert time)", position = 5, section = alertSection)
+	@ConfigItem(keyName = "idleFlash", name = "Red screen when idle", description = "Turn the screen red the moment you stop (no animation and not moving) during a round", position = 5, section = alertSection)
 	default boolean idleFlash()
 	{
 		return true;
+	}
+
+	@Range(min = 0, max = 5000)
+	@Units(Units.MILLISECONDS)
+	@ConfigItem(keyName = "idleFlashDelay", name = "Red screen delay", description = "Wait this long after you stop before the screen turns red (0 = instant)", position = 5, section = alertSection)
+	default int idleFlashDelay()
+	{
+		return 0;
 	}
 
 	@Alpha
