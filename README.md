@@ -39,7 +39,7 @@ You can set your own points goal (500, 750, 1,000, 1,500 or as many as possible)
 - **Snow warning**: the 3x3 snow attack area is marked, and the step box says "Step off".
 - **Downed pyromancers** are marked with "heal +75".
 - **Warmth box**: warmth, your eat-at level, doses and food left, what's in your bag.
-- **Alerts**: your brazier went out or broke, low warmth, pyromancer down, idle, round starting in 10s,
+- **Alerts**: your brazier went out or broke, low warmth, pyromancer down, idle (the screen pulses red until you move again), round starting in 10s,
   500 points reached and goal reached.
 - **What to bring** for your style, checked against your gear, with a chat reminder at the door.
 - **Report card** after every round: grade (S to F), points breakdown (kindling, roots, lights, repairs,

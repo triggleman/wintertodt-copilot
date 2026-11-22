@@ -116,19 +116,32 @@ public interface WintertodtCopilotConfig extends Config
 
 	@Range(min = 0, max = 30)
 	@Units(Units.SECONDS)
-	@ConfigItem(keyName = "idleSeconds", name = "Idle alert after", description = "Notify after standing still this long during a round (0 = off)", position = 4, section = alertSection)
+	@ConfigItem(keyName = "idleSeconds", name = "Idle alert after", description = "Notify and flash the screen after standing still this long during a round (0 = off)", position = 4, section = alertSection)
 	default int idleSeconds()
 	{
 		return 4;
 	}
 
-	@ConfigItem(keyName = "notifyRoundStart", name = "Round starting", description = "Notify 10 seconds before the next round starts", position = 5, section = alertSection)
+	@ConfigItem(keyName = "idleFlash", name = "Red screen when idle", description = "Flash the screen red while you're idle during a round (uses the idle alert time)", position = 5, section = alertSection)
+	default boolean idleFlash()
+	{
+		return true;
+	}
+
+	@Alpha
+	@ConfigItem(keyName = "idleFlashColor", name = "Idle flash colour", description = "Colour of the idle screen flash", position = 6, section = alertSection)
+	default Color idleFlashColor()
+	{
+		return new Color(255, 0, 0, 90);
+	}
+
+	@ConfigItem(keyName = "notifyRoundStart", name = "Round starting", description = "Notify 10 seconds before the next round starts", position = 7, section = alertSection)
 	default boolean notifyRoundStart()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "notifyGoal", name = "Goal reached", description = "Chat message when you reach 500 points and your goal", position = 6, section = alertSection)
+	@ConfigItem(keyName = "notifyGoal", name = "Goal reached", description = "Chat message when you reach 500 points and your goal", position = 8, section = alertSection)
 	default boolean notifyGoal()
 	{
 		return true;

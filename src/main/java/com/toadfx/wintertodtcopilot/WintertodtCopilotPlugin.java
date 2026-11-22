@@ -14,6 +14,7 @@ import com.toadfx.wintertodtcopilot.logic.Rewards;
 import com.toadfx.wintertodtcopilot.logic.Snapshot;
 import com.toadfx.wintertodtcopilot.model.Loadout;
 import com.toadfx.wintertodtcopilot.model.PlayStyle;
+import com.toadfx.wintertodtcopilot.overlay.IdleFlashOverlay;
 import com.toadfx.wintertodtcopilot.overlay.RoundOverlay;
 import com.toadfx.wintertodtcopilot.overlay.SceneOverlay;
 import com.toadfx.wintertodtcopilot.overlay.SessionOverlay;
@@ -115,6 +116,9 @@ public class WintertodtCopilotPlugin extends Plugin
 	@Inject
 	private SceneOverlay sceneOverlay;
 
+	@Inject
+	private IdleFlashOverlay idleFlashOverlay;
+
 	private RoundTracker tracker;
 	private final Planner planner = new Planner();
 	private WintertodtCopilotPanel panel;
@@ -122,6 +126,7 @@ public class WintertodtCopilotPlugin extends Plugin
 
 	private volatile Snapshot snapshot = new Snapshot();
 	private volatile Instruction instruction = Instruction.NONE;
+	private volatile boolean idle;
 
 	private final Session session = new Session();
 	private final List<RoundRecord> history = Collections.synchronizedList(new ArrayList<>());
@@ -160,6 +165,7 @@ public class WintertodtCopilotPlugin extends Plugin
 		overlayManager.add(warmthOverlay);
 		overlayManager.add(sessionOverlay);
 		overlayManager.add(sceneOverlay);
+		overlayManager.add(idleFlashOverlay);
 
 		BufferedImage logo = ImageUtil.loadImageResource(WintertodtCopilotPlugin.class, "panel_logo.png");
 		BufferedImage icon = ImageUtil.loadImageResource(WintertodtCopilotPlugin.class, "panel_icon.png");
@@ -186,6 +192,7 @@ public class WintertodtCopilotPlugin extends Plugin
 		overlayManager.remove(warmthOverlay);
 		overlayManager.remove(sessionOverlay);
 		overlayManager.remove(sceneOverlay);
+		overlayManager.remove(idleFlashOverlay);
 		clientToolbar.removeNavigation(navButton);
 		tracker = null;
 		planner.reset();
@@ -316,6 +323,7 @@ public class WintertodtCopilotPlugin extends Plugin
 		Instruction step = planner.next(s, settings);
 		instruction = step;
 
+		idle = false;
 		alerts(s, settings, step);
 		lastPhase = s.phase;
 
@@ -531,6 +539,7 @@ public class WintertodtCopilotPlugin extends Plugin
 
 			int idleLimit = config.idleSeconds();
 			boolean afkDone = settings.style == PlayStyle.AFK && s.points >= goal;
+			idle = idleLimit > 0 && !afkDone && tracker.getIdleTicks() * 0.6 >= idleLimit;
 			if (tracker.getIdleTicks() == 0)
 			{
 				warnedIdle = false;
@@ -678,6 +687,12 @@ public class WintertodtCopilotPlugin extends Plugin
 	public Instruction getInstruction()
 	{
 		return instruction;
+	}
+
+	/** True while you've been standing still longer than the idle alert time in a round. */
+	public boolean isIdle()
+	{
+		return idle;
 	}
 
 	public RoundTracker getTracker()
