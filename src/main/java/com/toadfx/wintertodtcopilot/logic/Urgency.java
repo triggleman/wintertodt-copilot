@@ -1,0 +1,12 @@
+package com.toadfx.wintertodtcopilot.logic;
+
+/** How fast a step needs doing; picks its colour. */
+public enum Urgency
+{
+	/** Normal routine step. */
+	NORMAL,
+	/** Worth doing soon (relight, eat). */
+	SOON,
+	/** Do it now (snow landing, warmth very low). */
+	NOW
+}

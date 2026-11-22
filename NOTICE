@@ -1,0 +1,21 @@
+Wintertodt Copilot
+Made by ToadFx
+
+Old School RuneScape Wiki
+-------------------------
+https://oldschool.runescape.wiki/w/Wintertodt
+https://oldschool.runescape.wiki/w/Wintertodt/Strategies
+Points per action, the reward roll maths (500 points = 2 rewards, +1 per 500, linear bonus
+chance), warmth restore values, attack types, energy drain timings and the mass-world strategies
+(fletch for points, burn roots for XP, world hopping at 50%+ energy) come from the wiki.
+
+Theoatrix
+---------
+https://www.theoatrix.net/post/complete-wintertodt-guide-for-osrs
+Mass-world loop (chop a full inventory, fletch or burn, feed, repeat; step away from a breaking
+brazier; re-click after cold damage).
+
+RuneLite
+--------
+Game IDs (braziers, roots, pyromancers, the Wintertodt status interface, warmth and round timer
+varbits) are from RuneLite's gameval classes; the animation list matches the core Wintertodt plugin.

@@ -1,0 +1,65 @@
+package com.toadfx.wintertodtcopilot.model;
+
+/** What you're at Wintertodt for. Each style changes the next-step prompts and the points goal. */
+public enum PlayStyle
+{
+	MAX_POINTS("Max points (fletch)", true, 1000,
+		"Fletch every root into kindling (25 points each). Aim for 1,000+ for 3 or more rewards."),
+	MAX_XP("Max XP (burn roots)", false, 500,
+		"Burn roots straight in for the most Firemaking XP. 500 points is enough for the bonus XP."),
+	AFK("AFK / low effort", true, 500,
+		"Chop a full inventory, fletch it in one go, feed it all. Two loads gets you past 500."),
+	WORLD_HOP("World hop (XP)", false, 500,
+		"Burn roots, reach 500, then hop to the next Wintertodt world with energy left after the kill.");
+
+	private final String label;
+	private final boolean fletch;
+	private final int goal;
+	private final String note;
+
+	PlayStyle(String label, boolean fletch, int goal, String note)
+	{
+		this.label = label;
+		this.fletch = fletch;
+		this.goal = goal;
+		this.note = note;
+	}
+
+	/** True when this style turns roots into kindling before feeding. */
+	public boolean fletches()
+	{
+		return fletch;
+	}
+
+	/** The points this style aims for when the goal setting is "Style default". */
+	public int defaultGoal()
+	{
+		return goal;
+	}
+
+	public String note()
+	{
+		return note;
+	}
+
+	public String shortName()
+	{
+		switch (this)
+		{
+			case MAX_POINTS:
+				return "Max points";
+			case MAX_XP:
+				return "Max XP";
+			case AFK:
+				return "AFK";
+			default:
+				return "World hop";
+		}
+	}
+
+	@Override
+	public String toString()
+	{
+		return label;
+	}
+}
