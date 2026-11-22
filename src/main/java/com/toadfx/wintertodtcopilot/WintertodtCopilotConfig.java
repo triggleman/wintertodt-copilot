@@ -122,7 +122,7 @@ public interface WintertodtCopilotConfig extends Config
 		return 4;
 	}
 
-	@ConfigItem(keyName = "idleFlash", name = "Red screen when idle", description = "Turn the screen red the moment you stop (no animation and not moving) during a round", position = 5, section = alertSection)
+	@ConfigItem(keyName = "idleFlash", name = "Red screen when idle", description = "Turn the screen red during a round whenever you're Idle (same rules as RuneLite's Wintertodt plugin)", position = 5, section = alertSection)
 	default boolean idleFlash()
 	{
 		return true;

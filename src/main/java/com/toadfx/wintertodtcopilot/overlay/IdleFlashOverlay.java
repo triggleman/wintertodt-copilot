@@ -2,20 +2,22 @@ package com.toadfx.wintertodtcopilot.overlay;
 
 import com.toadfx.wintertodtcopilot.WintertodtCopilotConfig;
 import com.toadfx.wintertodtcopilot.WintertodtCopilotPlugin;
+import com.toadfx.wintertodtcopilot.logic.Activity;
+import com.toadfx.wintertodtcopilot.state.RoundTracker;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import javax.inject.Inject;
 import net.runelite.api.Client;
-import net.runelite.api.Player;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
 /**
- * Turns the whole game screen red the moment you stop during a round: no animation playing and
- * standing still. Checked every frame, so it doesn't wait for a game tick. It comes on at full
- * strength, then pulses gently so you can still see the game.
+ * Turns the whole game screen red while you're idle during a round. "Idle" follows the same rules
+ * as RuneLite's core Wintertodt plugin (chopping, fletching, feeding, lighting and fixing all count
+ * as busy, and pauses between feeds don't count), so it goes red exactly when that plugin says
+ * Idle. It comes on at full strength, then pulses gently so you can still see the game.
  */
 public class IdleFlashOverlay extends Overlay
 {
@@ -48,8 +50,8 @@ public class IdleFlashOverlay extends Overlay
 			idleSince = 0;
 			return null;
 		}
-		Player me = client.getLocalPlayer();
-		boolean idle = me != null && me.getAnimation() == -1 && me.getPoseAnimation() == me.getIdlePoseAnimation();
+		RoundTracker tracker = plugin.getTracker();
+		boolean idle = tracker != null && tracker.getActivity() == Activity.IDLE;
 		long now = System.currentTimeMillis();
 		if (!idle)
 		{

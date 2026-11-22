@@ -40,6 +40,7 @@ import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
@@ -268,6 +269,15 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (lp != null)
 		{
 			tracker.snowGraphic(WorldPoint.fromLocal(client, lp));
+		}
+	}
+
+	@Subscribe
+	public void onAnimationChanged(AnimationChanged e)
+	{
+		if (tracker != null && e.getActor() != null && e.getActor() == client.getLocalPlayer() && tracker.inRegion())
+		{
+			tracker.animationChanged(e.getActor().getAnimation());
 		}
 	}
 

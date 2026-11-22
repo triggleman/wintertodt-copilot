@@ -72,15 +72,16 @@ public class RoundTracker
 	private int pointsAtLastTick;
 	private int lastRoundPoints = -1;
 	private int explainedThisTick;
-	private WorldPoint lastPos;
 	private int idleTicks;
 	private int roundIdleTicks;
 	private GameObject myBrazier;
 	private BrazierState myState = BrazierState.UNKNOWN;
 	private int outageStart = -1;
 	private boolean outageCounted;
-	private Activity activity = Activity.IDLE;
-	private int lastActionTick;
+	/** Same rules as RuneLite's core Wintertodt plugin: set by animations and chat, idle after 3s. */
+	private volatile Activity activity = Activity.IDLE;
+	private long lastActionMillis;
+	private boolean wasInRegion;
 	private boolean pyroDown;
 	/** A finished round waits a few ticks so the subdue XP is counted. */
 	private RoundRecord pending;
@@ -221,6 +222,14 @@ public class RoundTracker
 			current.kindlingFed += fedKindling;
 			explainedThisTick += fedRoots * 10 + fedKindling * 25;
 		}
+		if (roots == 0 && activity == Activity.FLETCHING)
+		{
+			activity = Activity.IDLE;
+		}
+		else if (roots == 0 && kindling == 0 && activity == Activity.FEEDING)
+		{
+			activity = Activity.IDLE;
+		}
 		this.invRoots = roots;
 		this.invKindling = kindling;
 		this.freeSlots = free;
@@ -243,6 +252,11 @@ public class RoundTracker
 
 	public void chat(String message)
 	{
+		if (!inRegion())
+		{
+			return;
+		}
+		activityFromChat(message);
 		if (phase != Phase.ROUND || current == null)
 		{
 			return;
@@ -251,13 +265,11 @@ public class RoundTracker
 		{
 			current.lights++;
 			explainedThisTick += 25;
-			lastActionTick = client.getTickCount();
 		}
 		else if (message.startsWith("You fix the brazier"))
 		{
 			current.repairs++;
 			explainedThisTick += 25;
-			lastActionTick = client.getTickCount();
 		}
 		else if (message.startsWith("The freezing cold attack"))
 		{
@@ -267,6 +279,54 @@ public class RoundTracker
 		{
 			current.brazierHits++;
 		}
+	}
+
+	/** The core Wintertodt plugin's activity rules for chat messages. */
+	private void activityFromChat(String m)
+	{
+		if (m.startsWith("You carefully fletch the root"))
+		{
+			setActivity(Activity.FLETCHING);
+			return;
+		}
+		boolean damage = m.startsWith("The cold of") || m.startsWith("The freezing cold attack")
+			|| m.startsWith("The brazier is broken and shrapnel");
+		if (damage)
+		{
+			// Damage interrupts everything except chopping.
+			if (activity != Activity.CHOPPING)
+			{
+				activity = Activity.IDLE;
+			}
+			return;
+		}
+		if (m.startsWith("You have run out of bruma roots") || m.startsWith("Your inventory is too full")
+			|| m.startsWith("The brazier has gone out.") || m.startsWith("You fix the brazier")
+			|| m.startsWith("You light the brazier"))
+		{
+			activity = Activity.IDLE;
+		}
+	}
+
+	/** Called on every animation change of your own player while in the Wintertodt area. */
+	public void animationChanged(int animation)
+	{
+		Activity a = Ids.activity(animation);
+		if (a != null)
+		{
+			setActivity(a);
+		}
+	}
+
+	private void setActivity(Activity a)
+	{
+		activity = a;
+		lastActionMillis = System.currentTimeMillis();
+	}
+
+	public Activity getActivity()
+	{
+		return activity;
 	}
 
 	// ------------------------------------------------------------------ tick
@@ -339,7 +399,7 @@ public class RoundTracker
 		}
 
 		WorldPoint pos = me == null ? null : me.getWorldLocation();
-		updateActivity(me, pos, tick);
+		updateActivity(me, inRegion);
 		updateMyBrazier(pos, tick);
 
 		if (phase == Phase.ROUND && current != null)
@@ -455,24 +515,21 @@ public class RoundTracker
 		}
 	}
 
-	private void updateActivity(Player me, WorldPoint pos, int tick)
+	private void updateActivity(Player me, boolean inRegion)
 	{
-		if (me == null)
+		if (inRegion != wasInRegion)
 		{
-			return;
+			// Core plugin resets to idle when entering or leaving.
+			activity = Activity.IDLE;
+			lastActionMillis = 0;
+			wasInRegion = inRegion;
 		}
-		Activity a = Ids.activity(me.getAnimation());
-		if (a != null)
-		{
-			activity = a;
-			lastActionTick = tick;
-		}
-		else if (tick - lastActionTick > 4)
+		if (me != null && activity != Activity.IDLE && me.getAnimation() == -1 && lastActionMillis > 0
+			&& System.currentTimeMillis() - lastActionMillis >= 3000)
 		{
 			activity = Activity.IDLE;
 		}
-		boolean still = pos != null && pos.equals(lastPos);
-		if (phase == Phase.ROUND && me.getAnimation() == -1 && still && activity == Activity.IDLE)
+		if (phase == Phase.ROUND && activity == Activity.IDLE)
 		{
 			idleTicks++;
 		}
@@ -480,7 +537,6 @@ public class RoundTracker
 		{
 			idleTicks = 0;
 		}
-		lastPos = pos;
 	}
 
 	private void updateMyBrazier(WorldPoint pos, int tick)
