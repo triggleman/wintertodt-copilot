@@ -10,3 +10,4 @@
 - What to bring per style, checked against your gear, with a reminder at the door.
 - Report card after each round: grade, points breakdown, tips; session stats, personal bests and recent rounds.
 - ToadFx channel buttons in the side panel.
+- Debug log setting: writes Wintertodt events with game ticks to .runelite/wintertodt-copilot/ for tuning.

@@ -227,4 +227,10 @@ public interface WintertodtCopilotConfig extends Config
 	{
 		return true;
 	}
+
+	@ConfigItem(keyName = "debugLog", name = "Debug log", description = "Write snow, brazier, projectile and chat events to .runelite/wintertodt-copilot/ so ToadFx can tune timings. Leave off unless asked", position = 3, section = otherSection)
+	default boolean debugLog()
+	{
+		return false;
+	}
 }

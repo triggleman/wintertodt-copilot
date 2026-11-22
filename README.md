@@ -54,6 +54,9 @@ Tip: turn off the core **Wintertodt** plugin's overlay if you don't want two box
 - Warm clothing is counted from a list of common pieces (pyromancer, clue hunter, warm gloves,
   bruma torch, fire capes, slayer helmets and more), so a rare warm item may not count.
 - Point and reward numbers come from the OSRS Wiki (see NOTICE).
+- **Debug log** (Settings > Other, off by default): while you're at Wintertodt it writes snow, brazier,
+  projectile, NPC and chat events with the game tick to `.runelite/wintertodt-copilot/debug-<date>.log`
+  in your home folder. It's used to tune the snow countdown and look for a warning before brazier attacks.
 
 ## Changelog
 
