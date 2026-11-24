@@ -12,9 +12,13 @@ import com.toadfx.wintertodtcopilot.logic.Planner;
 import com.toadfx.wintertodtcopilot.logic.PlannerSettings;
 import com.toadfx.wintertodtcopilot.logic.Rewards;
 import com.toadfx.wintertodtcopilot.logic.Snapshot;
+import com.toadfx.wintertodtcopilot.logic.Target;
 import com.toadfx.wintertodtcopilot.model.Loadout;
 import com.toadfx.wintertodtcopilot.model.PlayStyle;
 import com.toadfx.wintertodtcopilot.overlay.IdleFlashOverlay;
+import com.toadfx.wintertodtcopilot.overlay.MinimapPathOverlay;
+import com.toadfx.wintertodtcopilot.overlay.PathOverlay;
+import com.toadfx.wintertodtcopilot.overlay.Pathfinder;
 import com.toadfx.wintertodtcopilot.overlay.RoundOverlay;
 import com.toadfx.wintertodtcopilot.overlay.SceneOverlay;
 import com.toadfx.wintertodtcopilot.overlay.SessionOverlay;
@@ -137,6 +141,12 @@ public class WintertodtCopilotPlugin extends Plugin
 	@Inject
 	private IdleFlashOverlay idleFlashOverlay;
 
+	@Inject
+	private PathOverlay pathOverlay;
+
+	@Inject
+	private MinimapPathOverlay minimapPathOverlay;
+
 	private RoundTracker tracker;
 	private final Planner planner = new Planner();
 	private WintertodtCopilotPanel panel;
@@ -145,6 +155,12 @@ public class WintertodtCopilotPlugin extends Plugin
 	private volatile Snapshot snapshot = new Snapshot();
 	private volatile Instruction instruction = Instruction.NONE;
 	private volatile boolean flashAllowed;
+
+	// Next-step target and Solo's path line
+	private final Pathfinder pathfinder = new Pathfinder();
+	private volatile GameObject targetObject;
+	private volatile NPC targetNpc;
+	private volatile List<WorldPoint> path = Collections.emptyList();
 
 	private final Session session = new Session();
 	private final List<RoundRecord> history = Collections.synchronizedList(new ArrayList<>());
@@ -191,6 +207,8 @@ public class WintertodtCopilotPlugin extends Plugin
 		overlayManager.add(sessionOverlay);
 		overlayManager.add(sceneOverlay);
 		overlayManager.add(idleFlashOverlay);
+		overlayManager.add(pathOverlay);
+		overlayManager.add(minimapPathOverlay);
 
 		BufferedImage logo = ImageUtil.loadImageResource(WintertodtCopilotPlugin.class, "panel_logo.png");
 		BufferedImage icon = ImageUtil.loadImageResource(WintertodtCopilotPlugin.class, "panel_icon.png");
@@ -218,6 +236,8 @@ public class WintertodtCopilotPlugin extends Plugin
 		overlayManager.remove(sessionOverlay);
 		overlayManager.remove(sceneOverlay);
 		overlayManager.remove(idleFlashOverlay);
+		overlayManager.remove(pathOverlay);
+		overlayManager.remove(minimapPathOverlay);
 		clientToolbar.removeNavigation(navButton);
 		tracker = null;
 		planner.reset();
@@ -226,6 +246,9 @@ public class WintertodtCopilotPlugin extends Plugin
 		seenProjectiles.clear();
 		snapshot = new Snapshot();
 		instruction = Instruction.NONE;
+		targetObject = null;
+		targetNpc = null;
+		path = Collections.emptyList();
 	}
 
 	// ------------------------------------------------------------------ events
@@ -398,6 +421,7 @@ public class WintertodtCopilotPlugin extends Plugin
 		PlannerSettings settings = settings();
 		Instruction step = planner.next(s, settings);
 		instruction = step;
+		updateTarget(s, settings, step);
 
 		flashAllowed = s.phase == Phase.ROUND
 			&& !(settings.style == PlayStyle.AFK && s.points >= settings.target() && s.roots == 0 && s.kindling == 0);
@@ -554,6 +578,105 @@ public class WintertodtCopilotPlugin extends Plugin
 			debug("STATE energy=" + s.energy + " points=" + s.points + " warmth=" + s.warmth + " lit=" + s.litBraziers
 				+ " mine=" + s.myBrazier + " activity=" + s.activity);
 		}
+	}
+
+	// ------------------------------------------------------------------ target + path
+
+	/** Finds the object or NPC the step points at, and in Solo the walking route to it. */
+	private void updateTarget(Snapshot s, PlannerSettings settings, Instruction step)
+	{
+		Player me = client.getLocalPlayer();
+		WorldPoint here = me == null ? null : me.getWorldLocation();
+		GameObject obj = null;
+		NPC npc = null;
+		if (s.phase != Phase.OUTSIDE && here != null)
+		{
+			GameObject brazier = settings.style.solo() ? tracker.getHomeBrazier() : tracker.getMyBrazier();
+			Target t = step.getTarget();
+			switch (t)
+			{
+				case BRAZIER:
+					obj = brazier;
+					break;
+				case UNLIT_BRAZIER:
+					obj = tracker.nearestNeedingWork(here);
+					break;
+				case ROOTS:
+					obj = nearest(tracker.getRoots(), brazier != null ? brazier.getWorldLocation() : here);
+					break;
+				case PYROMANCER:
+					npc = settings.style.solo() ? tracker.nearestHurtPyromancer(here) : downNear(brazier);
+					break;
+				case CRATE_VIAL:
+					obj = tracker.nearestFixture(Ids.CRATE_VIAL, here);
+					break;
+				case CRATE_TINDERBOX:
+					obj = tracker.nearestFixture(Ids.CRATE_TINDERBOX, here);
+					break;
+				case CRATE_KNIFE:
+					obj = tracker.nearestFixture(Ids.CRATE_KNIFE, here);
+					break;
+				case CRATE_HAMMER:
+					obj = tracker.nearestFixture(Ids.CRATE_HAMMER, here);
+					break;
+				case CRATE_AXE:
+					obj = tracker.nearestFixture(Ids.CRATE_AXE, here);
+					break;
+				case HERB:
+					obj = tracker.nearestFixture(Ids.HERB_ROOTS, here);
+					break;
+				default:
+					break;
+			}
+		}
+		targetObject = obj;
+		targetNpc = npc;
+
+		// The path line is a Solo feature.
+		if (!settings.style.solo() || (!config.soloPath() && !config.minimapPath()) || (obj == null && npc == null))
+		{
+			path = Collections.emptyList();
+			return;
+		}
+		pathfinder.update(client.getTopLevelWorldView(), here, null, null);
+		List<WorldPoint> tiles = obj != null ? pathfinder.pathTo(obj) : pathfinder.pathToArea(npc.getWorldLocation(), 1);
+		path = tiles.isEmpty() ? tiles : pathfinder.simplify(tiles, 6);
+	}
+
+	private NPC downNear(GameObject brazier)
+	{
+		if (brazier == null)
+		{
+			return null;
+		}
+		NPC best = null;
+		int bestD = Integer.MAX_VALUE;
+		for (NPC n : tracker.getPyromancers())
+		{
+			int d = n.getWorldLocation().distanceTo(brazier.getWorldLocation());
+			if (n.getId() == Ids.PYROMANCER_DOWN && d < bestD)
+			{
+				bestD = d;
+				best = n;
+			}
+		}
+		return best;
+	}
+
+	private static GameObject nearest(List<GameObject> objects, WorldPoint from)
+	{
+		GameObject best = null;
+		int bestD = Integer.MAX_VALUE;
+		for (GameObject o : objects)
+		{
+			int d = o.getWorldLocation().distanceTo(from);
+			if (d < bestD)
+			{
+				bestD = d;
+				best = o;
+			}
+		}
+		return best;
 	}
 
 	// ------------------------------------------------------------------ inventory
@@ -920,6 +1043,22 @@ public class WintertodtCopilotPlugin extends Plugin
 	public RoundTracker getTracker()
 	{
 		return tracker;
+	}
+
+	public GameObject getTargetObject()
+	{
+		return targetObject;
+	}
+
+	public NPC getTargetNpc()
+	{
+		return targetNpc;
+	}
+
+	/** Solo's walking route to the next step, or empty. */
+	public List<WorldPoint> getPath()
+	{
+		return path;
 	}
 
 	public Session getSession()

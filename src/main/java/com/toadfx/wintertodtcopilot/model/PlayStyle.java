@@ -10,7 +10,9 @@ public enum PlayStyle
 	AFK("AFK / low effort", true, 500,
 		"Chop a full inventory, fletch it in one go, feed it all. Two loads gets you past 500."),
 	WORLD_HOP("World hop (XP)", false, 500,
-		"Burn roots, reach 500, then hop to the next Wintertodt world with energy left after the kill.");
+		"Burn roots, reach 500, then hop to the next Wintertodt world with energy left after the kill."),
+	SOLO("Solo (fletch + heal)", true, Integer.MAX_VALUE,
+		"Best rewards per hour. Light all four braziers to drop energy to 20-30%, then fletch and feed at the south-west brazier, heal every pyromancer, and never light below 8%. Shows a path to each step.");
 
 	private final String label;
 	private final boolean fletch;
@@ -37,6 +39,12 @@ public enum PlayStyle
 		return goal;
 	}
 
+	/** True for the solo method (its own steps and the path line). */
+	public boolean solo()
+	{
+		return this == SOLO;
+	}
+
 	public String note()
 	{
 		return note;
@@ -52,6 +60,8 @@ public enum PlayStyle
 				return "Max XP";
 			case AFK:
 				return "AFK";
+			case SOLO:
+				return "Solo";
 			default:
 				return "World hop";
 		}

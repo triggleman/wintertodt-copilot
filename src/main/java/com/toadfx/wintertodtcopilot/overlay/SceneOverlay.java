@@ -16,7 +16,6 @@ import java.awt.Polygon;
 import java.awt.Shape;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import javax.inject.Inject;
 import net.runelite.api.Client;
@@ -59,55 +58,60 @@ public class SceneOverlay extends Overlay
 			return null;
 		}
 		Instruction step = plugin.getInstruction();
-		Target target = config.highlightTarget() ? step.getTarget() : Target.NONE;
-		GameObject mine = tracker.getMyBrazier();
+		boolean showTarget = config.highlightTarget() && step.getTarget() != Target.NONE;
+		GameObject targetObj = showTarget ? plugin.getTargetObject() : null;
+		NPC targetNpc = showTarget ? plugin.getTargetNpc() : null;
+		String targetLabel = shortLabel(step.getTitle());
+		boolean targetIsBrazier = false;
 
-		if (config.highlightBrazier() || target == Target.BRAZIER)
+		for (GameObject b : new ArrayList<>(tracker.getBraziers()))
 		{
-			for (GameObject b : new ArrayList<>(tracker.getBraziers()))
+			boolean isMine = b == targetObj;
+			targetIsBrazier |= isMine;
+			if (!config.highlightBrazier() && !isMine)
 			{
-				boolean isMine = b == mine;
-				if (!config.highlightBrazier() && !isMine)
-				{
-					continue;
-				}
-				Color c;
-				String label = null;
-				if (isMine && target == Target.BRAZIER)
-				{
-					c = config.stepColor();
-					label = shortLabel(step.getTitle());
-				}
-				else if (b.getId() == Ids.BRAZIER_LIT)
-				{
-					c = config.litColor();
-				}
-				else if (b.getId() == Ids.BRAZIER_BROKEN)
-				{
-					c = config.dangerColor();
-					label = "Broken";
-				}
-				else
-				{
-					c = config.relightColor();
-					label = "Unlit";
-				}
-				outline(g, b.getConvexHull(), c, isMine ? 3f : 2f);
-				if (label != null && (isMine || s.phase == Phase.ROUND))
-				{
-					text(g, b.getCanvasTextLocation(g, label, 200), label, c);
-				}
+				continue;
+			}
+			Color c;
+			String label = null;
+			if (isMine)
+			{
+				c = config.stepColor();
+				label = targetLabel;
+			}
+			else if (b.getId() == Ids.BRAZIER_LIT)
+			{
+				c = config.litColor();
+			}
+			else if (b.getId() == Ids.BRAZIER_BROKEN)
+			{
+				c = config.dangerColor();
+				label = "Broken";
+			}
+			else
+			{
+				c = config.relightColor();
+				label = "Unlit";
+			}
+			outline(g, b.getConvexHull(), c, isMine ? 3f : 2f);
+			if (label != null && (isMine || s.phase == Phase.ROUND))
+			{
+				text(g, b.getCanvasTextLocation(g, label, 200), label, c);
 			}
 		}
 
-		if (target == Target.ROOTS && mine != null)
+		// Roots, crates, herbs: whatever the step points at that isn't a brazier.
+		if (targetObj != null && !targetIsBrazier)
 		{
-			GameObject roots = nearest(tracker.getRoots(), mine.getWorldLocation());
-			if (roots != null)
-			{
-				outline(g, roots.getConvexHull(), config.stepColor(), 2f);
-				text(g, roots.getCanvasTextLocation(g, "Chop", 100), "Chop", config.stepColor());
-			}
+			outline(g, targetObj.getConvexHull(), config.stepColor(), 2.5f);
+			text(g, targetObj.getCanvasTextLocation(g, targetLabel, 120), targetLabel, config.stepColor());
+		}
+		if (targetNpc != null && targetNpc.getId() != Ids.PYROMANCER_DOWN)
+		{
+			// A damaged (not yet down) pyromancer in Solo.
+			outline(g, targetNpc.getConvexHull(), config.stepColor(), 2f);
+			String label = "Heal +75";
+			text(g, targetNpc.getCanvasTextLocation(g, label, targetNpc.getLogicalHeight() + 40), label, config.stepColor());
 		}
 
 		if (s.phase == Phase.ROUND)
@@ -118,7 +122,7 @@ public class SceneOverlay extends Overlay
 				{
 					continue;
 				}
-				Color c = target == Target.PYROMANCER ? config.stepColor() : config.dangerColor();
+				Color c = n == targetNpc ? config.stepColor() : config.dangerColor();
 				outline(g, n.getConvexHull(), c, 2f);
 				String label = "Down · heal +75";
 				text(g, n.getCanvasTextLocation(g, label, n.getLogicalHeight() + 40), label, c);
@@ -173,22 +177,6 @@ public class SceneOverlay extends Overlay
 			String label = "Step off!";
 			text(g, me.getCanvasTextLocation(g, label, me.getLogicalHeight() + 60), label, config.dangerColor());
 		}
-	}
-
-	private static GameObject nearest(List<GameObject> objects, WorldPoint from)
-	{
-		GameObject best = null;
-		int bestD = Integer.MAX_VALUE;
-		for (GameObject o : new ArrayList<>(objects))
-		{
-			int d = o.getWorldLocation().distanceTo(from);
-			if (d < bestD)
-			{
-				bestD = d;
-				best = o;
-			}
-		}
-		return best;
 	}
 
 	private static String shortLabel(String title)

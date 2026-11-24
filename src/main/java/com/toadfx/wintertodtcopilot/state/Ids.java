@@ -27,6 +27,15 @@ public final class Ids
 	 */
 	public static final int SNOW_GRAPHIC = SpotanimID.WINT_AREA_ATTACK_SPOT;
 	public static final int SNOW_OBJECT = ObjectID.CLANWARS_SNOWFALLING;
+	public static final int SNOW_OBJECT_2 = ObjectID.WINT_AREA_ATTACK_SNOW;
+	public static final int SNOW_OBJECT_3 = ObjectID.WINT_AREA_ATTACK_ICICLE;
+
+	public static final int CRATE_VIAL = ObjectID.WINT_CHEST_VIAL;
+	public static final int CRATE_TINDERBOX = ObjectID.WINT_CHEST_TINDERBOX;
+	public static final int CRATE_KNIFE = ObjectID.WINT_CHEST_KNIFE;
+	public static final int CRATE_HAMMER = ObjectID.WINT_CHEST_HAMMER;
+	public static final int CRATE_AXE = ObjectID.WINT_CHEST_AXE;
+	public static final int HERB_ROOTS = ObjectID.WINT_HERB_ROOTS;
 	/** Ticks from the snow appearing to it landing (approximate). */
 	public static final int SNOW_TICKS = 4;
 
@@ -39,6 +48,17 @@ public final class Ids
 
 	private Ids()
 	{
+	}
+
+	public static boolean isSnowObject(int id)
+	{
+		return id == SNOW_OBJECT || id == SNOW_OBJECT_2 || id == SNOW_OBJECT_3;
+	}
+
+	public static boolean isCrateOrHerb(int id)
+	{
+		return id == CRATE_VIAL || id == CRATE_TINDERBOX || id == CRATE_KNIFE || id == CRATE_HAMMER || id == CRATE_AXE
+			|| id == HERB_ROOTS;
 	}
 
 	/** Rejuvenation potion doses for an item id, or 0. */

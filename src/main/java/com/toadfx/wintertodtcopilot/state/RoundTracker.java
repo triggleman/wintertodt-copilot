@@ -45,6 +45,8 @@ public class RoundTracker
 	private final List<GameObject> braziers = new ArrayList<>();
 	private final List<GameObject> roots = new ArrayList<>();
 	private final List<NPC> pyromancers = new ArrayList<>();
+	/** Supply crates and sprouting roots (herbs). */
+	private final List<GameObject> fixtures = new ArrayList<>();
 	/** Snow centre -> tick it lands (or Integer.MAX_VALUE while its object is up). */
 	private final Map<WorldPoint, Integer> snow = new HashMap<>();
 
@@ -124,6 +126,7 @@ public class RoundTracker
 		braziers.clear();
 		roots.clear();
 		pyromancers.clear();
+		fixtures.clear();
 		snow.clear();
 		myBrazier = null;
 	}
@@ -139,7 +142,11 @@ public class RoundTracker
 		{
 			roots.add(o);
 		}
-		else if (id == Ids.SNOW_OBJECT && inRegion())
+		else if (Ids.isCrateOrHerb(id))
+		{
+			fixtures.add(o);
+		}
+		else if (Ids.isSnowObject(id) && inRegion())
 		{
 			snow.put(o.getWorldLocation(), Integer.MAX_VALUE);
 		}
@@ -149,7 +156,8 @@ public class RoundTracker
 	{
 		braziers.remove(o);
 		roots.remove(o);
-		if (o.getId() == Ids.SNOW_OBJECT)
+		fixtures.remove(o);
+		if (Ids.isSnowObject(o.getId()))
 		{
 			snow.remove(o.getWorldLocation());
 		}
@@ -204,6 +212,99 @@ public class RoundTracker
 	public GameObject getMyBrazier()
 	{
 		return myBrazier;
+	}
+
+	/** The south-west brazier, Solo's home: the one with the lowest x + y. */
+	public GameObject getHomeBrazier()
+	{
+		GameObject best = null;
+		int bestSum = Integer.MAX_VALUE;
+		for (GameObject b : braziers)
+		{
+			WorldPoint p = b.getWorldLocation();
+			int sum = p.getX() + p.getY();
+			if (sum < bestSum)
+			{
+				bestSum = sum;
+				best = b;
+			}
+		}
+		return best;
+	}
+
+	/** The closest brazier that's out or broken, or null. */
+	public GameObject nearestNeedingWork(WorldPoint from)
+	{
+		GameObject best = null;
+		int bestD = Integer.MAX_VALUE;
+		for (GameObject b : braziers)
+		{
+			if (b.getId() == Ids.BRAZIER_LIT || from == null)
+			{
+				continue;
+			}
+			int d = b.getWorldLocation().distanceTo(from);
+			if (d < bestD)
+			{
+				bestD = d;
+				best = b;
+			}
+		}
+		return best;
+	}
+
+	/** The closest crate or herb patch with this object id, or null. */
+	public GameObject nearestFixture(int id, WorldPoint from)
+	{
+		GameObject best = null;
+		int bestD = Integer.MAX_VALUE;
+		for (GameObject o : fixtures)
+		{
+			if (o.getId() != id || from == null)
+			{
+				continue;
+			}
+			int d = o.getWorldLocation().distanceTo(from);
+			if (d < bestD)
+			{
+				bestD = d;
+				best = o;
+			}
+		}
+		return best;
+	}
+
+	/** A pyromancer that's down, or showing a damaged health bar. */
+	public static boolean isHurt(NPC n)
+	{
+		if (n.getId() == Ids.PYROMANCER_DOWN)
+		{
+			return true;
+		}
+		int ratio = n.getHealthRatio();
+		int scale = n.getHealthScale();
+		return ratio >= 0 && scale > 0 && ratio < scale;
+	}
+
+	/** The closest hurt or downed pyromancer, or null. */
+	public NPC nearestHurtPyromancer(WorldPoint from)
+	{
+		NPC best = null;
+		int bestD = Integer.MAX_VALUE;
+		for (NPC n : pyromancers)
+		{
+			if (!isHurt(n) || from == null)
+			{
+				continue;
+			}
+			int d = n.getWorldLocation().distanceTo(from);
+			if (d < bestD)
+			{
+				bestD = d;
+				best = n;
+			}
+		}
+		return best;
 	}
 
 	// ------------------------------------------------------------------ inventory
@@ -449,7 +550,18 @@ public class RoundTracker
 		s.hammer = hammer;
 		s.warmItems = warmItems;
 		s.myBrazier = myState;
+		GameObject home = getHomeBrazier();
+		s.homeBrazier = home == null ? BrazierState.UNKNOWN : stateOf(home.getId());
+		s.brazierCount = braziers.size();
+		s.braziersNeedingWork = braziers.size() - countLit();
 		s.litBraziers = countLit();
+		for (NPC n : pyromancers)
+		{
+			if (isHurt(n))
+			{
+				s.pyromancerHurt = true;
+			}
+		}
 		s.pyromancerDown = pyroDown;
 		s.activity = activity;
 		s.lastRoundPoints = lastRoundPoints;

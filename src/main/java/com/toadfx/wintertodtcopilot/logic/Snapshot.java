@@ -37,7 +37,15 @@ public final class Snapshot
 
 	// Surroundings
 	public BrazierState myBrazier = BrazierState.UNKNOWN;
+	/** Solo's home brazier (the south-west one). */
+	public BrazierState homeBrazier = BrazierState.UNKNOWN;
+	/** Braziers that are out or broken right now. */
+	public int braziersNeedingWork;
+	/** Braziers seen in the scene (4 when loaded). */
+	public int brazierCount;
 	public int litBraziers;
+	/** Any pyromancer damaged or down (Solo heals them all). */
+	public boolean pyromancerHurt;
 	public boolean pyromancerDown;
 	public boolean onSnow;
 	/** Ticks until the snow on your tile lands, or -1. */

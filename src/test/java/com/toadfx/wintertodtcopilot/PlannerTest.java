@@ -203,7 +203,7 @@ public class PlannerTest
 		s.tinderbox = true;
 		s.lastRoundPoints = 610;
 		assertTrue(new Planner().next(s, PlannerSettings.of(PlayStyle.WORLD_HOP)).getTitle().startsWith("Hop worlds"));
-		assertTrue(new Planner().next(s, PlannerSettings.of(PlayStyle.MAX_XP)).getTitle().startsWith("Get some healing"));
+		assertTrue(new Planner().next(s, PlannerSettings.of(PlayStyle.MAX_XP)).getTitle().startsWith("Take an unfinished potion"));
 	}
 
 	@Test
@@ -212,5 +212,101 @@ public class PlannerTest
 		Snapshot s = round();
 		s.activity = Activity.CHOPPING;
 		assertEquals(Target.ROOTS, new Planner().next(s, PlannerSettings.of(PlayStyle.MAX_XP)).getTarget());
+	}
+
+	// ------------------------------------------------------------------ solo
+
+	private static Snapshot solo()
+	{
+		Snapshot s = round();
+		s.brazierCount = 4;
+		s.homeBrazier = BrazierState.LIT;
+		s.potionDoses = 16;
+		return s;
+	}
+
+	@Test
+	public void soloOpensByLightingEverything()
+	{
+		Snapshot s = solo();
+		s.energy = 95;
+		s.braziersNeedingWork = 3;
+		Instruction i = new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO));
+		assertTrue(i.getTitle(), i.getTitle().startsWith("Light all braziers (3 left)"));
+		assertEquals(Target.UNLIT_BRAZIER, i.getTarget());
+	}
+
+	@Test
+	public void soloHealsAnyHurtPyromancer()
+	{
+		Snapshot s = solo();
+		s.energy = 20;
+		s.pyromancerHurt = true;
+		assertEquals(Target.PYROMANCER, new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO)).getTarget());
+	}
+
+	@Test
+	public void soloRelightsHomeOnlyAboveEightPercent()
+	{
+		Snapshot s = solo();
+		s.energy = 20;
+		s.homeBrazier = BrazierState.UNLIT;
+		assertTrue(new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO)).getTitle().startsWith("Relight the south-west"));
+		s.energy = 6;
+		Instruction i = new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO));
+		assertEquals(Target.ROOTS, i.getTarget());
+		assertTrue(i.getDetail(), i.getDetail().startsWith("Below 8%"));
+	}
+
+	@Test
+	public void soloHoldsKindlingBelowEight()
+	{
+		Snapshot s = solo();
+		s.energy = 5;
+		s.homeBrazier = BrazierState.UNLIT;
+		s.kindling = 26;
+		s.freeSlots = 0;
+		assertTrue(new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO)).getTitle().startsWith("Hold your kindling"));
+	}
+
+	@Test
+	public void soloMakesPotionsInTheQuiet()
+	{
+		Snapshot s = solo();
+		s.energy = 5;
+		s.potionDoses = 4;
+		s.unfinishedPotions = 1;
+		Instruction i = new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO));
+		assertEquals(Target.HERB, i.getTarget());
+	}
+
+	@Test
+	public void soloFletchesAndFeedsAtHome()
+	{
+		Planner p = new Planner();
+		Snapshot s = solo();
+		s.energy = 22;
+		s.roots = 20;
+		s.freeSlots = 0;
+		assertTrue(p.next(s, PlannerSettings.of(PlayStyle.SOLO)).getTitle().startsWith("Fletch 20"));
+		s.roots = 0;
+		s.kindling = 20;
+		assertTrue(p.next(s, PlannerSettings.of(PlayStyle.SOLO)).getTitle().startsWith("Feed 20 kindling"));
+	}
+
+	@Test
+	public void soloWaitingWantsHammerAndPotions()
+	{
+		Snapshot s = new Snapshot();
+		s.phase = Phase.WAITING;
+		s.axe = true;
+		s.tinderbox = true;
+		s.knife = true;
+		assertEquals(Target.CRATE_HAMMER, new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO)).getTarget());
+		s.hammer = true;
+		s.potionDoses = 8;
+		assertEquals(Target.CRATE_VIAL, new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO)).getTarget());
+		s.potionDoses = 16;
+		assertEquals(Target.BRAZIER, new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO)).getTarget());
 	}
 }

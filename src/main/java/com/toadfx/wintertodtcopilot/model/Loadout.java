@@ -41,11 +41,12 @@ public final class Loadout
 		{
 			out.add(yesNo("Knife (fletching knife is faster)", s.knife, true));
 		}
-		out.add(yesNo("Hammer (repairs +25)", s.hammer, false));
+		out.add(yesNo("Hammer (repairs +25)", s.hammer, style.solo()));
 		Status warm = s.warmItems >= 4 ? Status.OK : s.warmItems >= 2 ? Status.LOW : Status.MISSING;
 		out.add(new Line("Warm clothing", s.warmItems + " / 4", warm));
 		int healing = s.potionDoses + s.food;
-		Status heal = healing >= 6 ? Status.OK : healing > 0 ? Status.LOW : Status.MISSING;
+		int want = style.solo() ? 16 : 6;
+		Status heal = healing >= want ? Status.OK : healing > 0 ? Status.LOW : Status.MISSING;
 		String have = s.potionDoses > 0 && s.food > 0 ? s.potionDoses + " doses + " + s.food + " food"
 			: s.potionDoses > 0 ? s.potionDoses + " doses" : s.food + " food";
 		out.add(new Line("Rejuvenation / food", have, heal));

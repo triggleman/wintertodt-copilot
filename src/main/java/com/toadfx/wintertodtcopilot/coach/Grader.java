@@ -68,7 +68,7 @@ public final class Grader
 				r.tips.add("You fletched most roots - burning them straight in is faster Firemaking XP.");
 			}
 		}
-		else if (r.style == PlayStyle.MAX_POINTS && r.rootsFed > 5)
+		else if ((r.style == PlayStyle.MAX_POINTS || r.style == PlayStyle.SOLO) && r.rootsFed > 5)
 		{
 			r.tips.add(r.rootsFed + " roots went in unfletched - as kindling they'd have been " + (r.rootsFed * 15) + " more points.");
 		}

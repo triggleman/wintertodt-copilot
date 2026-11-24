@@ -18,6 +18,15 @@ public final class Planner
 	/** Walk between the roots and the brazier, plus slack. */
 	static final double WALK_SECONDS = 4.0;
 
+	/** Solo: drop the energy to here with the opening lights. */
+	static final int SOLO_HIGH = 30;
+	/** Solo: never light a brazier below this energy, it can end the round. */
+	static final int SOLO_LOW = 8;
+	/** Solo: doses to have before a round starts (4 potions). */
+	static final int SOLO_START_DOSES = 16;
+	/** Solo: make more potions when below this many doses. */
+	static final int SOLO_MIN_DOSES = 8;
+
 	public static final String[] HOP_WORLDS = {"307", "309", "311", "389", "402", "636"};
 
 	private boolean processing;
@@ -56,29 +65,51 @@ public final class Planner
 		String when = s.secondsToStart > 0 ? "Round starts in " + clock(s.secondsToStart) : "Round starting";
 		if (!s.axe)
 		{
-			return new Instruction("Get an axe", "You need one to chop bruma roots", Urgency.NOW, Target.NONE);
+			return new Instruction("Get an axe", "Take one from the axe crate", Urgency.NOW, Target.CRATE_AXE);
 		}
 		if (!s.tinderbox)
 		{
-			return new Instruction("Grab a tinderbox", "From the crates by the door - lighting is +25 each time", Urgency.SOON, Target.NONE);
+			return new Instruction("Grab a tinderbox", "From the crates by the door - lighting is +25 each time", Urgency.SOON, Target.CRATE_TINDERBOX);
 		}
 		if (settings.style.fletches() && !s.knife)
 		{
-			return new Instruction("Grab a knife", "From the crates by the door - kindling is worth 25 vs 10", Urgency.SOON, Target.NONE);
+			return new Instruction("Grab a knife", "From the crates by the door - kindling is worth 25 vs 10", Urgency.SOON, Target.CRATE_KNIFE);
 		}
-		if (s.potionDoses == 0 && s.food == 0)
+		if (style.solo() && !s.hammer)
 		{
-			if (s.unfinishedPotions > 0 && s.herbs > 0)
-			{
-				return new Instruction("Make a rejuvenation potion", "Use a bruma herb on the vial", Urgency.SOON, Target.NONE);
-			}
-			if (s.unfinishedPotions > 0)
-			{
-				return new Instruction("Pick a bruma herb", "From the sprouting roots, then add it to your vial", Urgency.SOON, Target.NONE);
-			}
-			return new Instruction("Get some healing", "Take a vial from the crate and add a bruma herb", Urgency.SOON, Target.NONE);
+			return new Instruction("Grab a hammer", "Solo means you repair every broken brazier yourself", Urgency.SOON, Target.CRATE_HAMMER);
 		}
-		return new Instruction(when, "Stand by your brazier - light it the moment the round starts (+25)", Urgency.NORMAL, Target.BRAZIER);
+		int wantDoses = style.solo() ? SOLO_START_DOSES : 1;
+		if (s.potionDoses < wantDoses && (style.solo() || s.food == 0))
+		{
+			Instruction potion = makePotion(s, style.solo()
+				? "Have " + SOLO_START_DOSES / 4 + "+ potions before it starts (" + s.potionDoses / 4 + " now)"
+				: "Rejuvenation potions restore warmth and heal pyromancers (+75)");
+			if (potion != null)
+			{
+				return potion;
+			}
+		}
+		String where = style.solo() ? "Stand by the south-west brazier - then light all four fast" : "Stand by your brazier - light it the moment the round starts (+25)";
+		return new Instruction(when, where, Urgency.NORMAL, Target.BRAZIER);
+	}
+
+	/** Next step toward a rejuvenation potion: herb onto a vial, pick a herb, or take a vial. */
+	private static Instruction makePotion(Snapshot s, String why)
+	{
+		if (s.unfinishedPotions > 0 && s.herbs > 0)
+		{
+			return new Instruction("Make a rejuvenation potion", "Use a bruma herb on the unfinished potion · " + why, Urgency.SOON, Target.NONE);
+		}
+		if (s.unfinishedPotions > 0)
+		{
+			return new Instruction("Pick a bruma herb", "From the sprouting roots · " + why, Urgency.SOON, Target.HERB);
+		}
+		if (s.freeSlots > 0)
+		{
+			return new Instruction("Take an unfinished potion", "From the crate by the door · " + why, Urgency.SOON, Target.CRATE_VIAL);
+		}
+		return null;
 	}
 
 	// ------------------------------------------------------------------ during a round
@@ -86,6 +117,10 @@ public final class Planner
 	private Instruction round(Snapshot s, PlannerSettings settings)
 	{
 		PlayStyle style = settings.style;
+		if (style.solo())
+		{
+			return solo(s, settings);
+		}
 		int goal = settings.target();
 
 		if (s.onSnow)
@@ -175,6 +210,113 @@ public final class Planner
 		String chop = s.freeSlots > 0 ? "Chop roots (" + s.freeSlots + " free)" : "Chop roots";
 		String why = style.fletches() && !s.knife ? "No knife - burning roots instead · " + progress : progress;
 		return new Instruction(chop, why, Urgency.NORMAL, Target.ROOTS);
+	}
+
+	// ------------------------------------------------------------------ solo (OSRS Wiki method)
+
+	/**
+	 * The wiki's solo fletch + heal method: light all four braziers to drop energy to 20-30%,
+	 * then work the south-west brazier, heal every damaged pyromancer, relight straight away while
+	 * energy is 8%+ and never light below 8% (it can end the round). The round goes on as long
+	 * as you keep it there.
+	 */
+	private Instruction solo(Snapshot s, PlannerSettings settings)
+	{
+		if (s.onSnow)
+		{
+			String when = s.snowTicks >= 0 ? " · " + String.format("%.1fs", s.snowTicks * 0.6) : "";
+			return new Instruction("Step off the snow!" + when, "Move one tile out of the 3x3", Urgency.NOW, Target.SNOW);
+		}
+		if (s.warmth <= settings.eatAt)
+		{
+			Urgency u = s.warmth <= Math.max(15, settings.eatAt / 2) ? Urgency.NOW : Urgency.SOON;
+			if (s.canEat())
+			{
+				return new Instruction("Warmth " + s.warmth + "% - " + (s.potionDoses > 0 ? "drink" : "eat"),
+					s.potionDoses > 0 ? "Drink a rejuvenation dose (+30%)" : "Eat (+35%)", u, Target.NONE);
+			}
+			Instruction potion = makePotion(s, "you're out of healing");
+			return potion != null ? new Instruction(potion.getTitle(), potion.getDetail(), Urgency.NOW, potion.getTarget())
+				: new Instruction("Warmth " + s.warmth + "% and no healing", "Step back to the safe area by the door", Urgency.NOW, Target.NONE);
+		}
+
+		int energy = Math.max(0, s.energy);
+		boolean canLight = energy >= SOLO_LOW;
+		String state = "Energy " + energy + "% · " + s.points + " pts · " + Rewards.describe(s.points) + " rewards";
+
+		// Opening: light everything to bring the energy down fast.
+		if (energy > SOLO_HIGH && s.braziersNeedingWork > 0 && s.brazierCount > 0)
+		{
+			if (s.tinderbox || s.hammer)
+			{
+				return new Instruction("Light all braziers (" + s.braziersNeedingWork + " left)",
+					"Get the energy down to 20-30% fast · " + state, Urgency.SOON, Target.UNLIT_BRAZIER);
+			}
+		}
+
+		// Heal every damaged pyromancer: 75 points a dose and she keeps the energy dropping.
+		if (s.pyromancerHurt && s.canHeal() && settings.healPyromancers)
+		{
+			return new Instruction("Heal the pyromancer (+75)", "Heal her every time she's hit · " + state, Urgency.SOON, Target.PYROMANCER);
+		}
+
+		if (canLight)
+		{
+			if (s.homeBrazier == BrazierState.BROKEN && s.hammer)
+			{
+				return new Instruction("Repair the south-west brazier (+25)", "Then light it · " + state, Urgency.SOON, Target.BRAZIER);
+			}
+			if (s.homeBrazier == BrazierState.UNLIT && s.tinderbox)
+			{
+				return new Instruction("Relight the south-west brazier (+25)", "Relight it the moment it goes out · " + state, Urgency.SOON, Target.BRAZIER);
+			}
+		}
+
+		// Stock up on potions in the quiet below 8%, or when nearly out.
+		if (s.potionDoses < SOLO_MIN_DOSES && (!canLight || s.potionDoses < 4))
+		{
+			Instruction potion = makePotion(s, s.potionDoses / 4 + " potions left - keep 6-8");
+			if (potion != null)
+			{
+				return potion;
+			}
+		}
+
+		boolean homeLit = s.homeBrazier == BrazierState.LIT;
+		if (!canLight && !homeLit && s.full() && s.roots == 0 && s.kindling > 0)
+		{
+			processing = false;
+			return new Instruction("Hold your kindling", "Energy " + energy + "% - don't light below 8%. It climbs back while every brazier is out",
+				Urgency.NORMAL, Target.NONE);
+		}
+
+		// The routine at the south-west brazier.
+		if (s.full() && (s.roots > 0 || s.kindling > 0))
+		{
+			processing = true;
+		}
+		if (s.roots == 0 && s.kindling == 0)
+		{
+			processing = false;
+		}
+		if (s.full() && s.roots == 0 && s.kindling == 0)
+		{
+			return new Instruction("Inventory full", "Drop something to make room for roots", Urgency.NOW, Target.NONE);
+		}
+		String lowNote = canLight ? state : "Below 8%: don't light anything · " + state;
+		if (processing)
+		{
+			if (s.knife && s.roots > 0)
+			{
+				return new Instruction("Fletch " + s.roots + (s.roots == 1 ? " root" : " roots"), "By the south-west brazier · " + lowNote, Urgency.NORMAL, Target.BRAZIER);
+			}
+			if (homeLit)
+			{
+				int items = s.roots + s.kindling;
+				return new Instruction("Feed " + (s.kindling > 0 ? s.kindling + " kindling" : items + " roots"), lowNote, Urgency.NORMAL, Target.BRAZIER);
+			}
+		}
+		return new Instruction(s.freeSlots > 0 ? "Chop roots (" + s.freeSlots + " free)" : "Chop roots", lowNote, Urgency.NORMAL, Target.ROOTS);
 	}
 
 	/** Near the end of a round: don't start a load you can't finish. */

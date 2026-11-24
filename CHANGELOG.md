@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- New **Solo (fletch + heal)** style from the OSRS Wiki solo method: opening lights to drop energy to 20-30%, south-west brazier as home, heal every damaged pyromancer, relight at 8%+, never light below 8%, hold kindling and make potions in the quiet.
+- Solo path line to the next step on the ground and the minimap (Solo only), with width and colour settings.
+- Crates (axe, tinderbox, knife, hammer, potion) and bruma herb roots are outlined when the step needs them.
+- Snow detection also watches the game's own Wintertodt snow and icicle attack objects.
+
 ## 1.0.0 (Nov 2026)
 - First version.
 - Play styles: Max points (fletch, goal 1,000), Max XP (burn roots), AFK / low effort, World hop (XP).
