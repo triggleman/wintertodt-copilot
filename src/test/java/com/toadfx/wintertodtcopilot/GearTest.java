@@ -49,6 +49,21 @@ public class GearTest
 	}
 
 	@Test
+	public void toadfxLoadout()
+	{
+		Snapshot s = new Snapshot();
+		s.axe = true;
+		s.tinderbox = true;
+		s.knife = true;
+		s.hammer = true;
+		s.warmItems = 4;
+		s.potionDoses = 8;
+		assertEquals("knife in the last slot", Loadout.missing(PlayStyle.TOADFX, s));
+		s.knifeInLastSlot = true;
+		assertEquals("", Loadout.missing(PlayStyle.TOADFX, s));
+	}
+
+	@Test
 	public void widgetNumbers()
 	{
 		assertEquals(38, RoundTracker.parseNumber("<col=00ff00>Wintertodt's Energy: 38%</col>"));

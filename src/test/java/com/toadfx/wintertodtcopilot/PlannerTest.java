@@ -309,4 +309,79 @@ public class PlannerTest
 		s.potionDoses = 16;
 		assertEquals(Target.BRAZIER, new Planner().next(s, PlannerSettings.of(PlayStyle.SOLO)).getTarget());
 	}
+
+	// ------------------------------------------------------------------ ToadFx route
+
+	@Test
+	public void toadfxFletchesFirstLoadThenBurns()
+	{
+		Planner p = new Planner();
+		PlannerSettings st = PlannerSettings.of(PlayStyle.TOADFX);
+		Snapshot s = round();
+		s.roots = 0;
+		s.freeSlots = 22;
+		assertTrue(p.next(s, st).getDetail().startsWith("Full load, then fletch"));
+
+		s.roots = 22;
+		s.freeSlots = 0;
+		assertTrue(p.next(s, st).getTitle().startsWith("Fletch 22"));
+		s.roots = 0;
+		s.kindling = 22;
+		assertTrue(p.next(s, st).getTitle().startsWith("Feed 22 kindling"));
+		s.kindling = 0;
+		s.freeSlots = 22;
+		Instruction chop = p.next(s, st);
+		assertEquals(Target.ROOTS, chop.getTarget());
+		assertTrue(chop.getDetail(), chop.getDetail().startsWith("Then burn them unfletched"));
+
+		// Second load: burn, don't fletch.
+		s.roots = 22;
+		s.freeSlots = 0;
+		assertTrue(p.next(s, st).getTitle().startsWith("Feed 22 roots"));
+		s.roots = 0;
+		s.freeSlots = 22;
+		s.roots = 22;
+		s.freeSlots = 0;
+		assertTrue("third load burns too", p.next(s, st).getTitle().startsWith("Feed 22 roots"));
+	}
+
+	@Test
+	public void toadfxResetsEachRound()
+	{
+		Planner p = new Planner();
+		PlannerSettings st = PlannerSettings.of(PlayStyle.TOADFX);
+		Snapshot s = round();
+		s.roots = 22;
+		s.freeSlots = 0;
+		p.next(s, st);
+		s.roots = 0;
+		s.kindling = 0;
+		s.freeSlots = 22;
+		p.next(s, st);
+		Snapshot wait = new Snapshot();
+		wait.phase = Phase.WAITING;
+		p.next(wait, st);
+		s.roots = 22;
+		s.freeSlots = 0;
+		assertTrue(p.next(s, st).getTitle().startsWith("Fletch 22"));
+	}
+
+	@Test
+	public void toadfxWaitingChecks()
+	{
+		Snapshot s = new Snapshot();
+		s.phase = Phase.WAITING;
+		s.axe = true;
+		s.tinderbox = true;
+		s.knife = true;
+		PlannerSettings st = PlannerSettings.of(PlayStyle.TOADFX);
+		assertEquals(Target.CRATE_HAMMER, new Planner().next(s, st).getTarget());
+		s.hammer = true;
+		assertTrue(new Planner().next(s, st).getTitle().startsWith("Move your knife"));
+		s.knifeInLastSlot = true;
+		s.potionDoses = 4;
+		assertEquals(Target.CRATE_VIAL, new Planner().next(s, st).getTarget());
+		s.potionDoses = 12;
+		assertEquals(Target.BRAZIER, new Planner().next(s, st).getTarget());
+	}
 }

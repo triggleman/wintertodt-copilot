@@ -11,6 +11,8 @@ public enum PlayStyle
 		"Chop a full inventory, fletch it in one go, feed it all. Two loads gets you past 500."),
 	WORLD_HOP("World hop (XP)", false, 500,
 		"Burn roots, reach 500, then hop to the next Wintertodt world with energy left after the kill."),
+	TOADFX("ToadFx route", true, 500,
+		"ToadFx's mass route: chop a full inventory and fletch it all, feed the kindling, then chop and burn roots unfletched until the round ends. Bring a hammer, a knife in the last slot and 2-3 potions."),
 	SOLO("Solo (fletch + heal)", true, Integer.MAX_VALUE,
 		"Best rewards per hour. Light all four braziers to drop energy to 20-30%, then fletch and feed at the south-west brazier, heal every pyromancer, and never light below 8%.");
 
@@ -39,6 +41,12 @@ public enum PlayStyle
 		return goal;
 	}
 
+	/** True when only the first inventory of the round is fletched; the rest is burned (ToadFx route). */
+	public boolean fletchFirstLoadOnly()
+	{
+		return this == TOADFX;
+	}
+
 	/** True for the solo method (its own steps). */
 	public boolean solo()
 	{
@@ -62,6 +70,8 @@ public enum PlayStyle
 				return "AFK";
 			case SOLO:
 				return "Solo";
+			case TOADFX:
+				return "ToadFx";
 			default:
 				return "World hop";
 		}

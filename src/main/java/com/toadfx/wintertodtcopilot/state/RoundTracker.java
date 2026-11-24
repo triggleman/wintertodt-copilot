@@ -63,6 +63,7 @@ public class RoundTracker
 	private boolean tinderbox;
 	private boolean hammer;
 	private int warmItems;
+	private boolean knifeInLastSlot;
 
 	// Round state
 	private Phase phase = Phase.OUTSIDE;
@@ -340,6 +341,11 @@ public class RoundTracker
 		this.herbs = herbs;
 	}
 
+	public void setKnifeInLastSlot(boolean knifeInLastSlot)
+	{
+		this.knifeInLastSlot = knifeInLastSlot;
+	}
+
 	public void setGear(boolean axe, boolean knife, boolean tinderbox, boolean hammer, int warmItems)
 	{
 		this.axe = axe;
@@ -549,6 +555,7 @@ public class RoundTracker
 		s.tinderbox = tinderbox;
 		s.hammer = hammer;
 		s.warmItems = warmItems;
+		s.knifeInLastSlot = knifeInLastSlot;
 		s.myBrazier = myState;
 		GameObject home = getHomeBrazier();
 		s.homeBrazier = home == null ? BrazierState.UNKNOWN : stateOf(home.getId());

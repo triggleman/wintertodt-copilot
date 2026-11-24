@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- New **ToadFx route** style: first inventory of the round is fletched, every load after it is burned unfletched. What to bring: hammer, knife in the last slot (checked), 2-3 rejuvenation potions.
 - New **Solo (fletch + heal)** style from the OSRS Wiki solo method: opening lights to drop energy to 20-30%, south-west brazier as home, heal every damaged pyromancer, relight at 8%+, never light below 8%, hold kindling and make potions in the quiet.
 - Crates (axe, tinderbox, knife, hammer, potion) and bruma herb roots are outlined when the step needs them.
 - Snow detection also watches the game's own Wintertodt snow and icicle attack objects.

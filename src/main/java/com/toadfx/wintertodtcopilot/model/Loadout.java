@@ -37,19 +37,25 @@ public final class Loadout
 		List<Line> out = new ArrayList<>();
 		out.add(yesNo("Axe (steel+ at 46 Woodcutting)", s.axe, true));
 		out.add(yesNo("Tinderbox or bruma torch", s.tinderbox, true));
-		if (style.fletches())
+		if (style.fletchFirstLoadOnly())
+		{
+			Status k = s.knifeInLastSlot ? Status.OK : s.knife ? Status.LOW : Status.MISSING;
+			out.add(new Line("Knife in the last slot", s.knifeInLastSlot ? "yes" : s.knife ? "move it" : "missing", k));
+		}
+		else if (style.fletches())
 		{
 			out.add(yesNo("Knife (fletching knife is faster)", s.knife, true));
 		}
-		out.add(yesNo("Hammer (repairs +25)", s.hammer, style.solo()));
+		boolean needHammer = style.solo() || style.fletchFirstLoadOnly();
+		out.add(yesNo("Hammer (repairs +25)", s.hammer, needHammer));
 		Status warm = s.warmItems >= 4 ? Status.OK : s.warmItems >= 2 ? Status.LOW : Status.MISSING;
 		out.add(new Line("Warm clothing", s.warmItems + " / 4", warm));
 		int healing = s.potionDoses + s.food;
-		int want = style.solo() ? 16 : 6;
+		int want = style.solo() ? 16 : style.fletchFirstLoadOnly() ? 8 : 6;
 		Status heal = healing >= want ? Status.OK : healing > 0 ? Status.LOW : Status.MISSING;
 		String have = s.potionDoses > 0 && s.food > 0 ? s.potionDoses + " doses + " + s.food + " food"
 			: s.potionDoses > 0 ? s.potionDoses + " doses" : s.food + " food";
-		out.add(new Line("Rejuvenation / food", have, heal));
+		out.add(new Line(style.fletchFirstLoadOnly() ? "2-3 rejuvenation potions" : "Rejuvenation / food", have, heal));
 		return out;
 	}
 
@@ -68,6 +74,10 @@ public final class Loadout
 			else if (l.status == Status.LOW && l.item.startsWith("Warm"))
 			{
 				miss.add("warm clothing (" + s.warmItems + "/4)");
+			}
+			else if (l.status == Status.LOW && l.item.startsWith("Knife in"))
+			{
+				miss.add("knife in the last slot");
 			}
 		}
 		return String.join(", ", miss);

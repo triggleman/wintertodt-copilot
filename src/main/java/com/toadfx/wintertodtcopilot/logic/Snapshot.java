@@ -34,6 +34,8 @@ public final class Snapshot
 	public boolean tinderbox;
 	public boolean hammer;
 	public int warmItems;
+	/** A knife sits in the last inventory slot (bottom right). */
+	public boolean knifeInLastSlot;
 
 	// Surroundings
 	public BrazierState myBrazier = BrazierState.UNKNOWN;

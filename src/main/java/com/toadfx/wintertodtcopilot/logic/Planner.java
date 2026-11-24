@@ -24,17 +24,24 @@ public final class Planner
 	static final int SOLO_LOW = 8;
 	/** Solo: doses to have before a round starts (4 potions). */
 	static final int SOLO_START_DOSES = 16;
+	/** ToadFx route: 2 potions before the round. */
+	static final int TOADFX_DOSES = 8;
 	/** Solo: make more potions when below this many doses. */
 	static final int SOLO_MIN_DOSES = 8;
 
 	public static final String[] HOP_WORLDS = {"307", "309", "311", "389", "402", "636"};
 
 	private boolean processing;
+	/** ToadFx route: the first (fletched) inventory of this round is done; burn from now on. */
+	private boolean firstLoadDone;
+	private boolean processingFletched;
 
 	/** Forget the inventory cycle (new round, left the area). */
 	public void reset()
 	{
 		processing = false;
+		firstLoadDone = false;
+		processingFletched = false;
 	}
 
 	public Instruction next(Snapshot s, PlannerSettings settings)
@@ -42,10 +49,10 @@ public final class Planner
 		switch (s.phase)
 		{
 			case OUTSIDE:
-				processing = false;
+				reset();
 				return Instruction.NONE;
 			case WAITING:
-				processing = false;
+				reset();
 				return waiting(s, settings);
 			default:
 				return round(s, settings);
@@ -79,11 +86,20 @@ public final class Planner
 		{
 			return new Instruction("Grab a hammer", "Solo means you repair every broken brazier yourself", Urgency.SOON, Target.CRATE_HAMMER);
 		}
-		int wantDoses = style.solo() ? SOLO_START_DOSES : 1;
-		if (s.potionDoses < wantDoses && (style.solo() || s.food == 0))
+		if (style.fletchFirstLoadOnly() && !s.hammer)
+		{
+			return new Instruction("Grab a hammer", "Repairs are +25 each", Urgency.SOON, Target.CRATE_HAMMER);
+		}
+		if (style.fletchFirstLoadOnly() && s.knife && !s.knifeInLastSlot)
+		{
+			return new Instruction("Move your knife to the last slot", "Bottom right of your inventory", Urgency.NORMAL, Target.NONE);
+		}
+		int wantDoses = style.solo() ? SOLO_START_DOSES : style.fletchFirstLoadOnly() ? TOADFX_DOSES : 1;
+		if (s.potionDoses < wantDoses && (style.solo() || style.fletchFirstLoadOnly() || s.food == 0))
 		{
 			Instruction potion = makePotion(s, style.solo()
 				? "Have " + SOLO_START_DOSES / 4 + "+ potions before it starts (" + s.potionDoses / 4 + " now)"
+				: style.fletchFirstLoadOnly() ? "Bring 2-3 potions (" + s.potionDoses / 4 + " now)"
 				: "Rejuvenation potions restore warmth and heal pyromancers (+75)");
 			if (potion != null)
 			{
@@ -159,7 +175,7 @@ public final class Planner
 			return new Instruction("Heal the pyromancer (+75)", "One rejuvenation dose", Urgency.SOON, Target.PYROMANCER);
 		}
 
-		boolean fletch = style.fletches() && s.knife;
+		boolean fletch = style.fletches() && s.knife && !(style.fletchFirstLoadOnly() && firstLoadDone);
 		String progress = progress(s, goal, fletch);
 
 		if (style == PlayStyle.AFK && s.points >= goal && s.roots == 0 && s.kindling == 0)
@@ -185,9 +201,18 @@ public final class Planner
 		{
 			processing = true;
 		}
+		if (processing && fletch)
+		{
+			processingFletched = true;
+		}
 		if (s.roots == 0 && s.kindling == 0)
 		{
+			if (processing && processingFletched && style.fletchFirstLoadOnly())
+			{
+				firstLoadDone = true;
+			}
 			processing = false;
+			processingFletched = false;
 		}
 
 		if (s.full() && s.roots == 0 && s.kindling == 0)
@@ -199,7 +224,8 @@ public final class Planner
 		{
 			if (fletch && s.roots > 0)
 			{
-				String how = style == PlayStyle.AFK ? "One click - stand against the wall by the roots" : "Fletch as you walk back to the brazier";
+				String how = style == PlayStyle.AFK ? "One click - stand against the wall by the roots"
+					: style.fletchFirstLoadOnly() ? "First load - fletch it all" : "Fletch as you walk back to the brazier";
 				return new Instruction("Fletch " + s.roots + (s.roots == 1 ? " root" : " roots"), how + " · " + progress, Urgency.NORMAL, Target.BRAZIER);
 			}
 			int items = s.roots + s.kindling;
@@ -209,6 +235,10 @@ public final class Planner
 
 		String chop = s.freeSlots > 0 ? "Chop roots (" + s.freeSlots + " free)" : "Chop roots";
 		String why = style.fletches() && !s.knife ? "No knife - burning roots instead · " + progress : progress;
+		if (style.fletchFirstLoadOnly())
+		{
+			why = (firstLoadDone ? "Then burn them unfletched until the round ends · " : "Full load, then fletch it all · ") + progress;
+		}
 		return new Instruction(chop, why, Urgency.NORMAL, Target.ROOTS);
 	}
 

@@ -671,10 +671,16 @@ public class WintertodtCopilotPlugin extends Plugin
 		boolean tinder = false;
 		boolean hammer = false;
 		int warm = 0;
+		boolean knifeLast = false;
 
 		if (inv != null)
 		{
-			for (Item item : inv.getItems())
+			Item[] items = inv.getItems();
+			if (items.length >= 28 && items[27].getId() > 0)
+			{
+				knifeLast = GearCheck.isKnife(itemManager.getItemComposition(items[27].getId()).getName());
+			}
+			for (Item item : items)
 			{
 				int id = item.getId();
 				if (id <= 0)
@@ -741,6 +747,7 @@ public class WintertodtCopilotPlugin extends Plugin
 		}
 		tracker.setInventory(roots, kindling, Math.max(0, 28 - used), doses, food, vials, herbs);
 		tracker.setGear(axe, knife, tinder, hammer, Math.min(4, warm));
+		tracker.setKnifeInLastSlot(knifeLast);
 	}
 
 	private static boolean isFood(ItemComposition c)

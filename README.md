@@ -24,6 +24,7 @@ It never clicks or plays for you. It only shows information and reminders.
 | **Max XP** | Burn roots straight in for the most Firemaking XP | 500 |
 | **AFK / low effort** | Chop a full load, fletch it in one go against the wall, feed it all; tells you when you're done | 500 |
 | **World hop (XP)** | Burn roots to 500, then hop to the next Wintertodt world with energy left after the kill | 500 |
+| **ToadFx route** | ToadFx's own mass route: chop a full inventory and fletch it all, feed the kindling, then chop and burn roots unfletched until the round ends. Bring a hammer, a knife in the last slot (bottom right) and 2-3 rejuvenation potions | 500 |
 | **Solo (fletch + heal)** | The OSRS Wiki solo method, the best rewards per hour: light all four braziers to drop the energy to 20-30%, then fletch and feed at the south-west brazier, heal every damaged pyromancer, relight straight away and never light below 8%. Makes potions in the quiet. | As many as possible |
 
 You can set your own points goal (500, 750, 1,000, 1,500 or as many as possible).
