@@ -1,6 +1,6 @@
 package com.toadfx.wintertodtcopilot.logic;
 
-/** What the scene overlay should outline (and Solo's path line lead to) for the current step. */
+/** What the scene overlay should outline for the current step. */
 public enum Target
 {
 	NONE,

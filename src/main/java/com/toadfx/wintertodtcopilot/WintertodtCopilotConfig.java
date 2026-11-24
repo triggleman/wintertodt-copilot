@@ -80,28 +80,9 @@ public interface WintertodtCopilotConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "soloPath", name = "Solo: path line", description = "In the Solo style, draw a walking line to your next step (brazier, pyromancer, roots, crate or herbs)", position = 4, section = guidanceSection)
-	default boolean soloPath()
-	{
-		return true;
-	}
-
-	@ConfigItem(keyName = "minimapPath", name = "Solo: path on minimap", description = "Also draw the Solo path on the minimap", position = 5, section = guidanceSection)
-	default boolean minimapPath()
-	{
-		return true;
-	}
-
-	@Range(min = 1, max = 8)
-	@ConfigItem(keyName = "pathWidth", name = "Path width", description = "Thickness of the Solo path line", position = 6, section = guidanceSection)
-	default int pathWidth()
-	{
-		return 3;
-	}
-
 	@Range(min = 10, max = 90)
 	@Units(Units.PERCENT)
-	@ConfigItem(keyName = "eatAt", name = "Eat warning at", description = "Tell you to eat or drink at or below this warmth", position = 7, section = guidanceSection)
+	@ConfigItem(keyName = "eatAt", name = "Eat warning at", description = "Tell you to eat or drink at or below this warmth", position = 4, section = guidanceSection)
 	default int eatAt()
 	{
 		return 40;
@@ -220,14 +201,8 @@ public interface WintertodtCopilotConfig extends Config
 		return new Color(0xFF, 0x1E, 0x1E);
 	}
 
-	@ConfigItem(keyName = "pathColor", name = "Solo path", description = "Colour of the Solo path line", position = 4, section = colourSection)
-	default Color pathColor()
-	{
-		return new Color(0xFF, 0x00, 0xF1);
-	}
-
 	@Alpha
-	@ConfigItem(keyName = "snowFill", name = "Snow tile fill", description = "Fill colour for the snow attack tiles", position = 5, section = colourSection)
+	@ConfigItem(keyName = "snowFill", name = "Snow tile fill", description = "Fill colour for the snow attack tiles", position = 4, section = colourSection)
 	default Color snowFill()
 	{
 		return new Color(255, 30, 30, 70);

@@ -12,7 +12,7 @@ public enum PlayStyle
 	WORLD_HOP("World hop (XP)", false, 500,
 		"Burn roots, reach 500, then hop to the next Wintertodt world with energy left after the kill."),
 	SOLO("Solo (fletch + heal)", true, Integer.MAX_VALUE,
-		"Best rewards per hour. Light all four braziers to drop energy to 20-30%, then fletch and feed at the south-west brazier, heal every pyromancer, and never light below 8%. Shows a path to each step.");
+		"Best rewards per hour. Light all four braziers to drop energy to 20-30%, then fletch and feed at the south-west brazier, heal every pyromancer, and never light below 8%.");
 
 	private final String label;
 	private final boolean fletch;
@@ -39,7 +39,7 @@ public enum PlayStyle
 		return goal;
 	}
 
-	/** True for the solo method (its own steps and the path line). */
+	/** True for the solo method (its own steps). */
 	public boolean solo()
 	{
 		return this == SOLO;

@@ -24,7 +24,7 @@ It never clicks or plays for you. It only shows information and reminders.
 | **Max XP** | Burn roots straight in for the most Firemaking XP | 500 |
 | **AFK / low effort** | Chop a full load, fletch it in one go against the wall, feed it all; tells you when you're done | 500 |
 | **World hop (XP)** | Burn roots to 500, then hop to the next Wintertodt world with energy left after the kill | 500 |
-| **Solo (fletch + heal)** | The OSRS Wiki solo method, the best rewards per hour: light all four braziers to drop the energy to 20-30%, then fletch and feed at the south-west brazier, heal every damaged pyromancer, relight straight away and never light below 8%. Makes potions in the quiet. **Draws a path line to every step.** | As many as possible |
+| **Solo (fletch + heal)** | The OSRS Wiki solo method, the best rewards per hour: light all four braziers to drop the energy to 20-30%, then fletch and feed at the south-west brazier, heal every damaged pyromancer, relight straight away and never light below 8%. Makes potions in the quiet. | As many as possible |
 
 You can set your own points goal (500, 750, 1,000, 1,500 or as many as possible).
 
@@ -33,9 +33,6 @@ You can set your own points goal (500, 750, 1,000, 1,500 or as many as possible)
 - **Next step box**: one clear step at a time, in this order: step off the snow, eat when warmth is low,
   repair or light your brazier (+25), heal a downed pyromancer (+75), then your style's routine.
   Near the end of the round it tells you to stop chopping, or to fletch only what fits and feed the rest.
-- **Solo path line**: in the Solo style only, a line (and minimap route) leads you to the next step:
-  the next unlit brazier in the opening, the south-west brazier, the hurt pyromancer, the roots,
-  the potion crate or the bruma herbs.
 - **Reward maths**: points, rewards so far ("2 + 28%"), points to the next reward. 500 points = 2 rewards,
   each further 500 = 1 more, with a straight-line chance at the next one in between.
 - **Round end estimate** from how fast the Wintertodt's energy is falling.
