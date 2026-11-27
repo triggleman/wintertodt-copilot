@@ -39,17 +39,6 @@ public class PlannerTest
 	}
 
 	@Test
-	public void snowComesFirst()
-	{
-		Snapshot s = round();
-		s.onSnow = true;
-		s.myBrazier = BrazierState.UNLIT;
-		Instruction i = new Planner().next(s, PlannerSettings.of(PlayStyle.MAX_POINTS));
-		assertEquals(Urgency.NOW, i.getUrgency());
-		assertEquals(Target.SNOW, i.getTarget());
-	}
-
-	@Test
 	public void lowWarmthBeatsRelight()
 	{
 		Snapshot s = round();

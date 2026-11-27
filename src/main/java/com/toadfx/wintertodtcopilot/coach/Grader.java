@@ -5,7 +5,7 @@ import com.toadfx.wintertodtcopilot.model.PlayStyle;
 
 /**
  * Grades a round out of 100 and writes up to three tips. Points against your goal count most;
- * idle time, missed relights and snow hits take marks off.
+ * idle time and missed relights take marks off.
  */
 public final class Grader
 {
@@ -51,7 +51,6 @@ public final class Grader
 		int idlePenalty = Math.min(15, Math.max(0, r.idleSeconds - 5) / 3);
 		score -= idlePenalty;
 		score -= Math.min(10, r.missedRelights * 4);
-		score -= Math.min(8, r.snowHits * 2);
 		score = Math.max(0, Math.min(100, score));
 		r.score = score;
 		r.grade = letter(score);
@@ -81,10 +80,6 @@ public final class Grader
 		{
 			r.tips.add("Your brazier sat unlit " + r.missedRelights + (r.missedRelights == 1 ? " time" : " times")
 				+ " - each relight is a free 25 points.");
-		}
-		if (r.snowHits > 1 && r.tips.size() < 3)
-		{
-			r.tips.add(r.snowHits + " snow hits - fletch against the wall by the roots or 2 tiles from the brazier.");
 		}
 		if (r.idleSeconds > 15 && r.tips.size() < 3)
 		{

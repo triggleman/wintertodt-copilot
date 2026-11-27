@@ -5,7 +5,6 @@ import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.NpcID;
 import net.runelite.api.gameval.ObjectID;
-import net.runelite.api.gameval.SpotanimID;
 
 /** Game IDs for the Wintertodt prison. */
 public final class Ids
@@ -21,23 +20,12 @@ public final class Ids
 	public static final int PYROMANCER = NpcID.WINT_WIZARD;
 	public static final int PYROMANCER_DOWN = NpcID.WINT_WIZARD_DOWN;
 
-	/**
-	 * The snow attack. The game shows a falling-snow graphic over the 3x3 before it lands.
-	 * Both of these are watched; whichever appears marks the area.
-	 */
-	public static final int SNOW_GRAPHIC = SpotanimID.WINT_AREA_ATTACK_SPOT;
-	public static final int SNOW_OBJECT = ObjectID.CLANWARS_SNOWFALLING;
-	public static final int SNOW_OBJECT_2 = ObjectID.WINT_AREA_ATTACK_SNOW;
-	public static final int SNOW_OBJECT_3 = ObjectID.WINT_AREA_ATTACK_ICICLE;
-
 	public static final int CRATE_VIAL = ObjectID.WINT_CHEST_VIAL;
 	public static final int CRATE_TINDERBOX = ObjectID.WINT_CHEST_TINDERBOX;
 	public static final int CRATE_KNIFE = ObjectID.WINT_CHEST_KNIFE;
 	public static final int CRATE_HAMMER = ObjectID.WINT_CHEST_HAMMER;
 	public static final int CRATE_AXE = ObjectID.WINT_CHEST_AXE;
 	public static final int HERB_ROOTS = ObjectID.WINT_HERB_ROOTS;
-	/** Ticks from the snow appearing to it landing (approximate). */
-	public static final int SNOW_TICKS = 4;
 
 	public static final int ROOT = ItemID.WINT_BRUMA_ROOT;
 	public static final int KINDLING = ItemID.WINT_BRUMA_KINDLING;
@@ -48,11 +36,6 @@ public final class Ids
 
 	private Ids()
 	{
-	}
-
-	public static boolean isSnowObject(int id)
-	{
-		return id == SNOW_OBJECT || id == SNOW_OBJECT_2 || id == SNOW_OBJECT_3;
 	}
 
 	public static boolean isCrateOrHerb(int id)

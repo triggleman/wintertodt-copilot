@@ -7,10 +7,7 @@ import com.toadfx.wintertodtcopilot.logic.Phase;
 import com.toadfx.wintertodtcopilot.logic.RoundClock;
 import com.toadfx.wintertodtcopilot.logic.Snapshot;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,8 +44,6 @@ public class RoundTracker
 	private final List<NPC> pyromancers = new ArrayList<>();
 	/** Supply crates and sprouting roots (herbs). */
 	private final List<GameObject> fixtures = new ArrayList<>();
-	/** Snow centre -> tick it lands (or Integer.MAX_VALUE while its object is up). */
-	private final Map<WorldPoint, Integer> snow = new HashMap<>();
 
 	// Inventory & gear (set from container events)
 	private int invRoots;
@@ -128,7 +123,6 @@ public class RoundTracker
 		roots.clear();
 		pyromancers.clear();
 		fixtures.clear();
-		snow.clear();
 		myBrazier = null;
 	}
 
@@ -147,10 +141,6 @@ public class RoundTracker
 		{
 			fixtures.add(o);
 		}
-		else if (Ids.isSnowObject(id) && inRegion())
-		{
-			snow.put(o.getWorldLocation(), Integer.MAX_VALUE);
-		}
 	}
 
 	public void objectDespawned(GameObject o)
@@ -158,21 +148,9 @@ public class RoundTracker
 		braziers.remove(o);
 		roots.remove(o);
 		fixtures.remove(o);
-		if (Ids.isSnowObject(o.getId()))
-		{
-			snow.remove(o.getWorldLocation());
-		}
 		if (o == myBrazier)
 		{
 			myBrazier = null;
-		}
-	}
-
-	public void snowGraphic(WorldPoint centre)
-	{
-		if (centre != null && inRegion())
-		{
-			snow.put(centre, client.getTickCount() + Ids.SNOW_TICKS);
 		}
 	}
 
@@ -203,11 +181,6 @@ public class RoundTracker
 	public List<NPC> getPyromancers()
 	{
 		return pyromancers;
-	}
-
-	public Map<WorldPoint, Integer> getSnow()
-	{
-		return snow;
 	}
 
 	public GameObject getMyBrazier()
@@ -496,15 +469,6 @@ public class RoundTracker
 		}
 		phase = next;
 
-		// Snow expiry
-		for (Iterator<Map.Entry<WorldPoint, Integer>> it = snow.entrySet().iterator(); it.hasNext(); )
-		{
-			if (it.next().getValue() < tick)
-			{
-				it.remove();
-			}
-		}
-
 		WorldPoint pos = me == null ? null : me.getWorldLocation();
 		updateActivity(me, inRegion);
 		updateMyBrazier(pos, tick);
@@ -572,18 +536,6 @@ public class RoundTracker
 		s.pyromancerDown = pyroDown;
 		s.activity = activity;
 		s.lastRoundPoints = lastRoundPoints;
-		if (pos != null)
-		{
-			for (Map.Entry<WorldPoint, Integer> e : snow.entrySet())
-			{
-				WorldPoint c = e.getKey();
-				if (c.getPlane() == pos.getPlane() && Math.abs(c.getX() - pos.getX()) <= 1 && Math.abs(c.getY() - pos.getY()) <= 1)
-				{
-					s.onSnow = true;
-					s.snowTicks = e.getValue() == Integer.MAX_VALUE ? -1 : Math.max(0, e.getValue() - tick);
-				}
-			}
-		}
 		snapshot = s;
 	}
 

@@ -21,7 +21,6 @@ import com.toadfx.wintertodtcopilot.overlay.SceneOverlay;
 import com.toadfx.wintertodtcopilot.overlay.SessionOverlay;
 import com.toadfx.wintertodtcopilot.overlay.StepOverlay;
 import com.toadfx.wintertodtcopilot.overlay.WarmthOverlay;
-import com.toadfx.wintertodtcopilot.state.DebugLog;
 import com.toadfx.wintertodtcopilot.state.GearCheck;
 import com.toadfx.wintertodtcopilot.state.Ids;
 import com.toadfx.wintertodtcopilot.state.RoundTracker;
@@ -30,28 +29,18 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Iterator;
-import java.util.Map;
-import java.util.Set;
 import java.util.List;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import net.runelite.api.ChatMessageType;
-import net.runelite.api.Actor;
-import net.runelite.api.ActorSpotAnim;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
 import net.runelite.api.GameState;
-import net.runelite.api.GraphicsObject;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.NPC;
 import net.runelite.api.Player;
-import net.runelite.api.Projectile;
-import net.runelite.api.TileObject;
-import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.AnimationChanged;
 import net.runelite.api.events.ChatMessage;
@@ -59,15 +48,9 @@ import net.runelite.api.events.GameObjectDespawned;
 import net.runelite.api.events.GameObjectSpawned;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
-import net.runelite.api.events.GraphicChanged;
-import net.runelite.api.events.GroundObjectSpawned;
-import net.runelite.api.events.GraphicsObjectCreated;
 import net.runelite.api.events.ItemContainerChanged;
-import net.runelite.api.events.NpcChanged;
 import net.runelite.api.events.NpcDespawned;
 import net.runelite.api.events.NpcSpawned;
-import net.runelite.api.events.ProjectileMoved;
-import net.runelite.api.events.WallObjectSpawned;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.Notifier;
 import net.runelite.client.chat.ChatMessageManager;
@@ -86,7 +69,7 @@ import net.runelite.client.util.ImageUtil;
 
 @PluginDescriptor(
 	name = "Wintertodt Copilot",
-	description = "Wintertodt: next-step guidance for mass worlds, play styles (max points, max XP, AFK, world hop), brazier and snow warnings, reward maths and a report card after every round",
+	description = "Wintertodt: next-step guidance for mass worlds, play styles (max points, max XP, AFK, world hop), brazier alerts, reward maths and a report card after every round",
 	tags = {"wintertodt", "firemaking", "minigame", "boss", "skilling", "copilot", "guide", "brazier", "bruma", "mass", "points"}
 )
 public class WintertodtCopilotPlugin extends Plugin
@@ -172,13 +155,6 @@ public class WintertodtCopilotPlugin extends Plugin
 	private String lastChatStep = "";
 	private int panelTick;
 
-	// Debug log
-	private final DebugLog debugLog = new DebugLog();
-	private final Map<GraphicsObject, Integer> watchedGraphics = new IdentityHashMap<>();
-	private final Set<Projectile> seenProjectiles = Collections.newSetFromMap(new IdentityHashMap<>());
-	private int lastLoadTick = -10;
-	private Phase debugPhase = Phase.OUTSIDE;
-
 	@Provides
 	WintertodtCopilotConfig provideConfig(ConfigManager configManager)
 	{
@@ -226,9 +202,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		clientToolbar.removeNavigation(navButton);
 		tracker = null;
 		planner.reset();
-		debugLog.close();
-		watchedGraphics.clear();
-		seenProjectiles.clear();
 		snapshot = new Snapshot();
 		instruction = Instruction.NONE;
 		targetObject = null;
@@ -248,9 +221,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (s == GameState.LOADING || s == GameState.LOGIN_SCREEN || s == GameState.HOPPING)
 		{
 			tracker.clearScene();
-			lastLoadTick = client.getTickCount();
-			watchedGraphics.clear();
-			seenProjectiles.clear();
 		}
 		if (s == GameState.LOGGED_IN && !historyLoaded)
 		{
@@ -264,7 +234,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (tracker != null)
 		{
 			tracker.objectSpawned(e.getGameObject());
-			debugObject("OBJ+", e.getGameObject());
 		}
 	}
 
@@ -274,7 +243,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (tracker != null)
 		{
 			tracker.objectDespawned(e.getGameObject());
-			debugObject("OBJ-", e.getGameObject());
 		}
 	}
 
@@ -284,7 +252,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (tracker != null)
 		{
 			tracker.npcSpawned(e.getNpc());
-			debugNpc("NPC+", e.getNpc());
 		}
 	}
 
@@ -294,32 +261,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (tracker != null)
 		{
 			tracker.npcDespawned(e.getNpc());
-			debugNpc("NPC-", e.getNpc());
-		}
-	}
-
-	@Subscribe
-	public void onGraphicsObjectCreated(GraphicsObjectCreated e)
-	{
-		GraphicsObject g = e.getGraphicsObject();
-		if (tracker == null || g == null)
-		{
-			return;
-		}
-		if (debugOn() && g.getLocation() != null)
-		{
-			watchedGraphics.put(g, client.getTickCount());
-			debug("GFX+ id=" + g.getId() + where(WorldPoint.fromLocal(client, g.getLocation()))
-				+ " startCycle=" + g.getStartCycle() + " cycle=" + client.getGameCycle());
-		}
-		if (g.getId() != Ids.SNOW_GRAPHIC)
-		{
-			return;
-		}
-		LocalPoint lp = g.getLocation();
-		if (lp != null)
-		{
-			tracker.snowGraphic(WorldPoint.fromLocal(client, lp));
 		}
 	}
 
@@ -329,11 +270,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (tracker != null && e.getActor() != null && e.getActor() == client.getLocalPlayer() && tracker.inRegion())
 		{
 			tracker.animationChanged(e.getActor().getAnimation());
-		}
-		if (e.getActor() instanceof NPC && debugOn())
-		{
-			NPC n = (NPC) e.getActor();
-			debug("NPCANIM id=" + n.getId() + " anim=" + n.getAnimation() + where(n.getWorldLocation()));
 		}
 	}
 
@@ -347,10 +283,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (e.getType() == ChatMessageType.GAMEMESSAGE || e.getType() == ChatMessageType.SPAM)
 		{
 			tracker.chat(e.getMessage());
-			if (!e.getMessage().startsWith("[Wintertodt Copilot]"))
-			{
-				debug("CHAT " + e.getMessage().replaceAll("<[^>]*>", ""));
-			}
 		}
 	}
 
@@ -376,14 +308,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		{
 			return;
 		}
-		if ("debugLog".equals(e.getKey()))
-		{
-			debugLog.reset();
-			if (config.debugLog())
-			{
-				chat("Debug log on - it writes to " + DebugLog.DIR.getPath() + " while you're at Wintertodt.");
-			}
-		}
 		if (panel != null)
 		{
 			SwingUtilities.invokeLater(panel::syncSettings);
@@ -400,7 +324,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		tracker.tick();
 		Snapshot s = tracker.getSnapshot();
 		snapshot = s;
-		debugTick(s);
 
 		PlannerSettings settings = settings();
 		Instruction step = planner.next(s, settings);
@@ -415,152 +338,6 @@ public class WintertodtCopilotPlugin extends Plugin
 		if (++panelTick % 2 == 0 && panel != null)
 		{
 			SwingUtilities.invokeLater(panel::refresh);
-		}
-	}
-
-	@Subscribe
-	public void onNpcChanged(NpcChanged e)
-	{
-		debugNpc("NPC~", e.getNpc());
-	}
-
-	@Subscribe
-	public void onGraphicChanged(GraphicChanged e)
-	{
-		if (!debugOn() || e.getActor() == null)
-		{
-			return;
-		}
-		Actor a = e.getActor();
-		StringBuilder ids = new StringBuilder();
-		for (ActorSpotAnim sa : a.getSpotAnims())
-		{
-			ids.append(ids.length() == 0 ? "" : ",").append(sa.getId());
-		}
-		debug("SPOTANIM " + who(a) + " ids=[" + ids + "]" + where(a.getWorldLocation()));
-	}
-
-	@Subscribe
-	public void onProjectileMoved(ProjectileMoved e)
-	{
-		Projectile p = e.getProjectile();
-		if (!debugOn() || p == null || !seenProjectiles.add(p))
-		{
-			return;
-		}
-		String target = p.getTargetActor() != null ? who(p.getTargetActor()) : "tile";
-		debug("PROJ id=" + p.getId() + " target=" + target + where(p.getTargetPoint())
-			+ " cycles=" + p.getStartCycle() + "-" + p.getEndCycle() + " now=" + client.getGameCycle());
-	}
-
-	@Subscribe
-	public void onGroundObjectSpawned(GroundObjectSpawned e)
-	{
-		debugObject("GND+", e.getGroundObject());
-	}
-
-	@Subscribe
-	public void onWallObjectSpawned(WallObjectSpawned e)
-	{
-		debugObject("WALL+", e.getWallObject());
-	}
-
-	private boolean debugOn()
-	{
-		return config.debugLog() && tracker != null && tracker.inRegion();
-	}
-
-	private void debug(String line)
-	{
-		if (debugOn())
-		{
-			debugLog.write(client.getTickCount(), line);
-		}
-	}
-
-	private void debugObject(String tag, TileObject o)
-	{
-		// Skip the burst of spawns when the scene loads.
-		if (o != null && debugOn() && client.getTickCount() - lastLoadTick > 2)
-		{
-			debug(tag + " id=" + o.getId() + where(o.getWorldLocation()));
-		}
-	}
-
-	private void debugNpc(String tag, NPC n)
-	{
-		if (n != null && debugOn() && client.getTickCount() - lastLoadTick > 2)
-		{
-			debug(tag + " id=" + n.getId() + " " + n.getName() + where(n.getWorldLocation()));
-		}
-	}
-
-	private String who(Actor a)
-	{
-		if (a == client.getLocalPlayer())
-		{
-			return "you";
-		}
-		if (a instanceof NPC)
-		{
-			return "npc" + ((NPC) a).getId();
-		}
-		return a instanceof Player ? "player" : "actor";
-	}
-
-	/** " at x,y me=d brazier=d" for a point. */
-	private String where(WorldPoint p)
-	{
-		if (p == null)
-		{
-			return "";
-		}
-		StringBuilder sb = new StringBuilder(" at ").append(p.getX()).append(',').append(p.getY());
-		Player me = client.getLocalPlayer();
-		if (me != null)
-		{
-			sb.append(" me=").append(p.distanceTo(me.getWorldLocation()));
-		}
-		GameObject b = tracker == null ? null : tracker.getMyBrazier();
-		if (b != null)
-		{
-			sb.append(" brazier=").append(p.distanceTo(b.getWorldLocation()));
-		}
-		return sb.toString();
-	}
-
-	/** Each tick: when watched graphics finish (snow landing time) and the round state. */
-	private void debugTick(Snapshot s)
-	{
-		if (!config.debugLog())
-		{
-			watchedGraphics.clear();
-			seenProjectiles.clear();
-			return;
-		}
-		int tick = client.getTickCount();
-		for (Iterator<Map.Entry<GraphicsObject, Integer>> it = watchedGraphics.entrySet().iterator(); it.hasNext(); )
-		{
-			Map.Entry<GraphicsObject, Integer> e = it.next();
-			if (e.getKey().finished() || tick - e.getValue() > 30)
-			{
-				debug("GFX- id=" + e.getKey().getId() + " lasted " + (tick - e.getValue()) + " ticks");
-				it.remove();
-			}
-		}
-		if (seenProjectiles.size() > 200)
-		{
-			seenProjectiles.clear();
-		}
-		if (s.phase != debugPhase)
-		{
-			debug("PHASE " + debugPhase + " -> " + s.phase + " energy=" + s.energy + " points=" + s.points);
-			debugPhase = s.phase;
-		}
-		if (s.phase == Phase.ROUND && tick % 10 == 0)
-		{
-			debug("STATE energy=" + s.energy + " points=" + s.points + " warmth=" + s.warmth + " lit=" + s.litBraziers
-				+ " mine=" + s.myBrazier + " activity=" + s.activity);
 		}
 	}
 

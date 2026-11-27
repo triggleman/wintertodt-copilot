@@ -49,9 +49,6 @@ public final class Snapshot
 	/** Any pyromancer damaged or down (Solo heals them all). */
 	public boolean pyromancerHurt;
 	public boolean pyromancerDown;
-	public boolean onSnow;
-	/** Ticks until the snow on your tile lands, or -1. */
-	public int snowTicks = -1;
 
 	public Activity activity = Activity.IDLE;
 

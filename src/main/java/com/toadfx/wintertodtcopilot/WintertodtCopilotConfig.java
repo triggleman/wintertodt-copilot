@@ -90,12 +90,6 @@ public interface WintertodtCopilotConfig extends Config
 
 	// ------------------------------------------------------------------ alerts
 
-	@ConfigItem(keyName = "snowWarning", name = "Snow tile warning", description = "Mark the 3x3 snow attack area and warn when you're in it", position = 0, section = alertSection)
-	default boolean snowWarning()
-	{
-		return true;
-	}
-
 	@ConfigItem(keyName = "notifyBrazier", name = "Brazier out / broken", description = "Notify when your brazier goes out or breaks", position = 1, section = alertSection)
 	default boolean notifyBrazier()
 	{
@@ -195,17 +189,10 @@ public interface WintertodtCopilotConfig extends Config
 		return new Color(0xFF, 0xEB, 0x00);
 	}
 
-	@ConfigItem(keyName = "dangerColor", name = "Danger", description = "Broken braziers, snow, urgent steps", position = 3, section = colourSection)
+	@ConfigItem(keyName = "dangerColor", name = "Danger", description = "Broken braziers and urgent steps", position = 3, section = colourSection)
 	default Color dangerColor()
 	{
 		return new Color(0xFF, 0x1E, 0x1E);
-	}
-
-	@Alpha
-	@ConfigItem(keyName = "snowFill", name = "Snow tile fill", description = "Fill colour for the snow attack tiles", position = 4, section = colourSection)
-	default Color snowFill()
-	{
-		return new Color(255, 30, 30, 70);
 	}
 
 	// ------------------------------------------------------------------ other
@@ -228,9 +215,4 @@ public interface WintertodtCopilotConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "debugLog", name = "Debug log", description = "Write snow, brazier, projectile and chat events to .runelite/wintertodt-copilot/ so ToadFx can tune timings. Leave off unless asked", position = 3, section = otherSection)
-	default boolean debugLog()
-	{
-		return false;
-	}
 }

@@ -3,7 +3,7 @@ package com.toadfx.wintertodtcopilot.logic;
 import com.toadfx.wintertodtcopilot.model.PlayStyle;
 
 /**
- * Picks the next step. Safety comes first (snow, warmth), then free points (relight, repair,
+ * Picks the next step. Warmth comes first, then free points (relight, repair,
  * heal), then the style's routine: chop a full inventory, fletch if the style fletches, feed.
  * <p>
  * It remembers one thing between ticks: whether you're working through a full inventory
@@ -139,11 +139,6 @@ public final class Planner
 		}
 		int goal = settings.target();
 
-		if (s.onSnow)
-		{
-			String when = s.snowTicks >= 0 ? " · " + String.format("%.1fs", s.snowTicks * 0.6) : "";
-			return new Instruction("Step off the snow!" + when, "Move one tile out of the 3x3", Urgency.NOW, Target.SNOW);
-		}
 
 		if (s.warmth <= settings.eatAt)
 		{
@@ -224,7 +219,7 @@ public final class Planner
 		{
 			if (fletch && s.roots > 0)
 			{
-				String how = style == PlayStyle.AFK ? "One click - stand against the wall by the roots"
+				String how = style == PlayStyle.AFK ? "Fletch the whole inventory in one go"
 					: style.fletchFirstLoadOnly() ? "First load - fletch it all" : "Fletch as you walk back to the brazier";
 				return new Instruction("Fletch " + s.roots + (s.roots == 1 ? " root" : " roots"), how + " · " + progress, Urgency.NORMAL, Target.BRAZIER);
 			}
@@ -252,11 +247,6 @@ public final class Planner
 	 */
 	private Instruction solo(Snapshot s, PlannerSettings settings)
 	{
-		if (s.onSnow)
-		{
-			String when = s.snowTicks >= 0 ? " · " + String.format("%.1fs", s.snowTicks * 0.6) : "";
-			return new Instruction("Step off the snow!" + when, "Move one tile out of the 3x3", Urgency.NOW, Target.SNOW);
-		}
 		if (s.warmth <= settings.eatAt)
 		{
 			Urgency u = s.warmth <= Math.max(15, settings.eatAt / 2) ? Urgency.NOW : Urgency.SOON;
@@ -267,7 +257,7 @@ public final class Planner
 			}
 			Instruction potion = makePotion(s, "you're out of healing");
 			return potion != null ? new Instruction(potion.getTitle(), potion.getDetail(), Urgency.NOW, potion.getTarget())
-				: new Instruction("Warmth " + s.warmth + "% and no healing", "Step back to the safe area by the door", Urgency.NOW, Target.NONE);
+				: new Instruction("Warmth " + s.warmth + "% and no healing", "Make a rejuvenation potion or leave the round", Urgency.NOW, Target.NONE);
 		}
 
 		int energy = Math.max(0, s.energy);

@@ -7,6 +7,6 @@ public enum Urgency
 	NORMAL,
 	/** Worth doing soon (relight, eat). */
 	SOON,
-	/** Do it now (snow landing, warmth very low). */
+	/** Do it now (warmth very low, missing a tool). */
 	NOW
 }

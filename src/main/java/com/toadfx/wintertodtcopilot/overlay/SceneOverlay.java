@@ -12,26 +12,19 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.Polygon;
 import java.awt.Shape;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.GameObject;
 import net.runelite.api.NPC;
-import net.runelite.api.Perspective;
-import net.runelite.api.Player;
 import net.runelite.api.Point;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayUtil;
 
-/** Brazier outlines, your next target, downed pyromancers and the snow attack tiles. */
+/** Brazier outlines, your next target and downed pyromancers. */
 public class SceneOverlay extends Overlay
 {
 	private final Client client;
@@ -129,54 +122,7 @@ public class SceneOverlay extends Overlay
 			}
 		}
 
-		if (config.snowWarning() && s.phase == Phase.ROUND)
-		{
-			drawSnow(g, tracker, s);
-		}
 		return null;
-	}
-
-	private void drawSnow(Graphics2D g, RoundTracker tracker, Snapshot s)
-	{
-		Map<WorldPoint, Integer> snow = new HashMap<>(tracker.getSnow());
-		if (snow.isEmpty())
-		{
-			return;
-		}
-		int tick = client.getTickCount();
-		Player me = client.getLocalPlayer();
-		for (Map.Entry<WorldPoint, Integer> e : snow.entrySet())
-		{
-			WorldPoint c = e.getKey();
-			for (int dx = -1; dx <= 1; dx++)
-			{
-				for (int dy = -1; dy <= 1; dy++)
-				{
-					LocalPoint lp = LocalPoint.fromWorld(client, c.dx(dx).dy(dy));
-					if (lp == null)
-					{
-						continue;
-					}
-					Polygon poly = Perspective.getCanvasTilePoly(client, lp);
-					if (poly != null)
-					{
-						OverlayUtil.renderPolygon(g, poly, config.dangerColor(), config.snowFill(), new BasicStroke(1.5f));
-					}
-				}
-			}
-			LocalPoint centre = LocalPoint.fromWorld(client, c);
-			if (centre != null)
-			{
-				String label = e.getValue() == Integer.MAX_VALUE ? "SNOW" : String.format("SNOW %.1fs", Math.max(0, e.getValue() - tick) * 0.6);
-				Point p = Perspective.getCanvasTextLocation(client, g, centre, label, 0);
-				text(g, p, label, Color.WHITE);
-			}
-		}
-		if (s.onSnow && me != null)
-		{
-			String label = "Step off!";
-			text(g, me.getCanvasTextLocation(g, label, me.getLogicalHeight() + 60), label, config.dangerColor());
-		}
 	}
 
 	private static String shortLabel(String title)
